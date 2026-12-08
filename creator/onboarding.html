@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Thiết lập hồ sơ creator — Likeness</title>
+  <meta name="theme-color" content="#ececee">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111113'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&display=swap">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../app.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body data-shell="flow" data-page="onboarding" data-exit="creator/index.html">
+  <main id="content" class="page ob">
+    <div class="container">
+      <div class="rule-row" data-reveal><p class="micro">Thiết lập hồ sơ creator</p><p class="micro" data-step-count aria-live="polite"></p></div>
+
+      <ol class="stepper ob-stepper" style="--n:4" aria-label="Tiến trình" data-stepper>
+        <li class="step"><span class="step-bar"></span><span class="micro">1 · Thông tin</span></li>
+        <li class="step"><span class="step-bar"></span><span class="micro">2 · Xác minh</span></li>
+        <li class="step"><span class="step-bar"></span><span class="micro">3 · Ảnh tham chiếu</span></li>
+        <li class="step"><span class="step-bar"></span><span class="micro">4 · Điều khoản</span></li>
+      </ol>
+
+      <form id="ob-form" novalidate>
+        <!-- 1. Thông tin -->
+        <section class="ob-step" data-ob="1" aria-labelledby="s1-title">
+          <div class="ob-intro">
+            <p class="micro">Bước 1</p>
+            <h1 class="page-title" id="s1-title">Nhãn hàng sẽ thấy bạn thế nào?</h1>
+            <p class="page-lede">Thông tin này hiện trên hồ sơ công khai. Ảnh đại diện khác với ảnh tham chiếu dùng để tạo quảng cáo.</p>
+          </div>
+          <div class="panel form">
+            <div class="ob-avatar">
+              <span class="ava ava--xl" data-ava-preview aria-hidden="true">?</span>
+              <div class="stack" style="--gap:8px">
+                <label class="btn btn-soft btn--plain btn-sm ob-file"><input type="file" accept="image/*" id="avatar" class="visually-hidden"><span>Chọn ảnh đại diện</span></label>
+                <p class="hint">JPG hoặc PNG, tối đa 5 MB. Có thể bỏ qua.</p>
+              </div>
+            </div>
+            <div class="fld"><label for="name">Tên hiển thị</label><input class="input" id="name" autocomplete="name" maxlength="40" aria-describedby="name-err"><p class="err" id="name-err"></p></div>
+            <div class="fld"><label for="handle">Đường dẫn hồ sơ</label>
+              <div class="affix affix--pre ob-handle"><span translate="no">likeness/c/</span><input class="input" id="handle" autocomplete="off" spellcheck="false" maxlength="24" aria-describedby="handle-hint handle-err" translate="no"></div>
+              <p class="hint" id="handle-hint">3–24 ký tự: chữ thường không dấu, số và dấu gạch ngang.</p><p class="err" id="handle-err"></p></div>
+            <div class="fld"><label for="country">Quốc gia</label>
+              <select class="select" id="country"><option value="">Chọn quốc gia</option><option value="VN">Việt Nam</option><option value="SG">Singapore</option><option value="TH">Thái Lan</option><option value="JP">Nhật Bản</option></select>
+              <p class="err" id="country-err"></p></div>
+            <div class="fld"><label for="bio">Mô tả ngắn</label><textarea class="textarea" id="bio" maxlength="160" rows="3" placeholder="Ví dụ: Người mẫu ảnh, yêu du lịch và ẩm thực."></textarea><p class="hint" data-bio-count></p></div>
+          </div>
+        </section>
+
+        <!-- 2. Xác minh danh tính -->
+        <section class="ob-step" data-ob="2" aria-labelledby="s2-title" hidden>
+          <div class="ob-intro">
+            <p class="micro">Bước 2</p>
+            <h2 class="page-title" id="s2-title">Xác minh đây đúng là bạn.</h2>
+            <p class="page-lede">Bước này chống người khác đăng ký bằng gương mặt của bạn. Chỉ đối tác xác minh xem giấy tờ của bạn, Likeness chỉ nhận kết quả.</p>
+            <div class="banner banner--warn ob-age"><span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5 20.5 19h-17z"/><path d="M12 10v4M12 16.5h.01"/></svg></span><div><strong>Bạn phải từ 18 tuổi trở lên</strong>Likeness không nhận creator dưới 18 tuổi, kể cả khi có người giám hộ đồng ý.</div></div>
+          </div>
+          <div class="panel" data-kyc="idle" aria-live="polite">
+            <div data-kyc-view="idle">
+              <h3 class="panel-title">Bạn cần chuẩn bị</h3>
+              <ul class="list list--plain ob-need">
+                <li><span class="feed-dot"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2.5"/><circle cx="9" cy="12" r="2"/><path d="M13.5 10.5h4M13.5 13.5h3"/></svg></span><span class="li-main"><span class="li-title">Giấy tờ tùy thân còn hạn</span><span class="li-sub">Căn cước công dân hoặc hộ chiếu.</span></span></li>
+                <li><span class="feed-dot"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="9" r="3.5"/><path d="M5 20c1-3.6 3.8-5.5 7-5.5s6 1.9 7 5.5"/></svg></span><span class="li-main"><span class="li-title">Một video selfie ngắn</span><span class="li-sub">Quay mặt theo hướng dẫn để chứng minh là người thật.</span></span></li>
+                <li><span class="feed-dot"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/></svg></span><span class="li-main"><span class="li-title">Khoảng 3 phút</span><span class="li-sub">Kết quả thường có trong 1–2 phút.</span></span></li>
+              </ul>
+              <div class="row-flex" style="margin-top:20px">
+                <button class="btn btn-primary" type="button" data-kyc-start><span>Bắt đầu xác minh</span><svg viewBox="0 0 24 24" aria-hidden="true" style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5M19 5l-8 8"/><path d="M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/></svg></button>
+                <span class="hint">Mở trang của đối tác xác minh trong cửa sổ mới.</span>
+              </div>
+            </div>
+            <div data-kyc-view="pending" hidden>
+              <div class="state"><span class="btn-spinner verify-spin" aria-hidden="true"></span><p class="state-title">Đang xác minh…</p><p class="state-text">Thường mất 1–2 phút. Bạn có thể sang bước tiếp theo, chúng tôi sẽ báo khi có kết quả.</p></div>
+            </div>
+            <div data-kyc-view="ok" hidden>
+              <div class="state state--ok"><div class="state-art" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><p class="state-title">Đã xác minh danh tính</p><p class="state-text">Hồ sơ của bạn sẽ có dấu “Đã xác minh”.</p></div>
+            </div>
+            <div data-kyc-view="retry" hidden>
+              <div class="state state--error"><div class="state-art" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5v4h-4"/></svg></div><p class="state-title">Cần làm lại</p><p class="state-text">Ảnh giấy tờ bị lóa nên không đọc được. Chụp lại ở nơi đủ sáng, đặt giấy tờ trên nền tối và không có bóng tay.</p>
+              <button class="btn btn-primary" type="button" data-kyc-start><span>Làm lại</span></button></div>
+            </div>
+            <p class="err" id="kyc-err"></p>
+            <p class="hint ob-demo">Bản thử: <button class="text-link" type="button" data-kyc-demo="retry">xem trạng thái cần làm lại</button></p>
+          </div>
+        </section>
+
+        <!-- 3. Ảnh tham chiếu -->
+        <section class="ob-step ob-step--wide" data-ob="3" aria-labelledby="s3-title" hidden>
+          <div class="ob-intro">
+            <p class="micro">Bước 3</p>
+            <h2 class="page-title" id="s3-title">Tải 10–20 ảnh tham chiếu.</h2>
+            <p class="page-lede">Ảnh càng rõ, quảng cáo càng giống bạn. Chọn ảnh chụp gần đây, nhiều góc khác nhau.</p>
+            <ul class="ob-guides">
+              <li><span class="mark mark--ok"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>Đủ sáng, nhìn rõ khuôn mặt</li>
+              <li><span class="mark mark--ok"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>Nhiều góc: thẳng, nghiêng trái, nghiêng phải</li>
+              <li><span class="mark mark--no"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></span>Không đeo kính râm, không đội mũ che mặt</li>
+              <li><span class="mark mark--no"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></span>Không có người khác trong ảnh</li>
+            </ul>
+            <div class="banner banner--info ob-privacy"><span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="10.5" width="13" height="9" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><div><strong>Ảnh của bạn được bảo vệ</strong>Ảnh được mã hóa, không công khai và không bao giờ được chia sẻ cho nhãn hàng. Chỉ dùng để tạo quảng cáo bạn đã duyệt.</div></div>
+          </div>
+          <div class="panel stack" style="--gap:18px">
+            <label class="dropzone" data-photo-drop>
+              <input type="file" accept="image/*" multiple id="photos" aria-describedby="photo-count">
+              <span class="dz-orb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 17 5-4.5 3.5 3 2.5-2 4 3.5"/></svg></span>
+              <span class="dz-title">Kéo thả ảnh vào đây hoặc bấm để chọn</span>
+              <span class="dz-sub">JPG, PNG hoặc HEIC. Cạnh ngắn tối thiểu 600 px, nên từ 1024 px.</span>
+            </label>
+            <div class="row-flex" style="justify-content:space-between">
+              <p class="li-title" id="photo-count" aria-live="polite"></p>
+              <button class="text-link" type="button" data-sample-photos>Bản thử: thêm 12 ảnh mẫu</button>
+            </div>
+            <span class="progress" data-photo-progress role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-label="Số ảnh hợp lệ"><span></span></span>
+            <ul class="photo-grid" data-photo-grid aria-label="Ảnh đã chọn"></ul>
+            <p class="err" id="photo-err"></p>
+          </div>
+        </section>
+
+        <!-- 4. Điều khoản -->
+        <section class="ob-step ob-step--wide" data-ob="4" aria-labelledby="s4-title" hidden>
+          <div class="ob-intro">
+            <p class="micro">Bước 4</p>
+            <h2 class="page-title" id="s4-title">Đặt điều khoản đầu tiên.</h2>
+            <p class="page-lede">Chúng tôi đã điền sẵn giá trị gợi ý. Bạn đổi được bất cứ lúc nào trong trang Điều khoản.</p>
+          </div>
+          <div class="panel" id="ob-terms"></div>
+        </section>
+
+        <div class="ob-actions" data-ob-actions>
+          <button class="btn btn-ghost" type="button" data-prev>Quay lại</button>
+          <button class="text-link" type="button" data-save-draft>Lưu nháp</button>
+          <span class="spacer"></span>
+          <button class="btn btn-primary" type="submit" data-next data-magnetic><span class="btn-label" data-next-label>Tiếp tục</span><span class="btn-spinner" aria-hidden="true"></span></button>
+        </div>
+      </form>
+
+      <!-- Hoàn tất -->
+      <section data-ob="done" hidden aria-labelledby="done-title">
+        <div class="cta ob-done">
+          <div class="cta-art" aria-hidden="true"><canvas class="ripple-canvas" data-ripple="cta"></canvas><div class="ripple-fallback"></div></div>
+          <h2 class="cta-title" id="done-title" tabindex="-1">Hồ sơ đã sẵn sàng. <span class="tone">Chờ đề xuất đầu tiên.</span></h2>
+          <div class="cta-side">
+            <p class="hint ob-done-text">Chúng tôi sẽ báo qua email và điện thoại khi có nhãn hàng gửi đề xuất.</p>
+            <div class="cta-actions">
+              <a class="btn btn-primary" href="index.html" data-magnetic><span class="btn-label">Tới Tổng quan</span><svg class="btn-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+              <a class="btn btn-soft btn--plain" data-done-profile href="#"><span class="btn-label">Xem hồ sơ công khai</span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="../data.js"></script>
+  <script src="../i18n-app.js"></script>
+  <script src="../app.js"></script>
+  <script src="../js/terms-form.js"></script>
+  <script src="../js/onboarding.js"></script>
+</body>
+</html>

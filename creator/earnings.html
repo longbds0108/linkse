@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Thu nhập — Likeness</title>
+  <meta name="theme-color" content="#ececee">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111113'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&display=swap">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../app.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body data-shell="creator" data-page="earnings">
+  <main id="content" class="app-main">
+    <div class="app-inner">
+      <header class="page-head">
+        <div class="rule-row" data-reveal><p class="micro">Thu nhập</p><p class="micro">Phí nền tảng 10%</p></div>
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title" data-split>Tiền về sau mỗi quảng cáo hoàn tất.</h1>
+            <p class="page-lede" data-reveal style="--d:160ms">Số tiền hiển thị là số bạn thực nhận, đã trừ phí nền tảng.</p>
+          </div>
+        </div>
+      </header>
+
+      <div class="grid earn-top">
+        <section class="panel earn-balance" aria-labelledby="bal-title">
+          <p class="micro" id="bal-title">Số dư có thể rút</p>
+          <p class="earn-amount num" data-bal>—</p>
+          <p class="hint" data-bal-note></p>
+          <button class="btn btn-primary btn-block" type="button" data-withdraw data-magnetic><span class="btn-label">Rút tiền</span><svg class="btn-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <ul class="list list--plain earn-mini" data-wd-list aria-label="Lần rút gần đây"></ul>
+        </section>
+        <section class="panel" aria-labelledby="ch-title">
+          <div class="panel-head">
+            <h2 class="panel-title" id="ch-title">Thu nhập theo thời gian</h2>
+            <div class="seg" role="group" aria-label="Khoảng thời gian" data-range>
+              <button type="button" aria-pressed="true" data-days="30" data-by="day">30 ngày</button>
+              <button type="button" aria-pressed="false" data-days="90" data-by="week">90 ngày</button>
+              <button type="button" aria-pressed="false" data-days="180" data-by="month">6 tháng</button>
+            </div>
+          </div>
+          <div id="chart"></div>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="tx-title" style="margin-top:clamp(16px,1.8vw,28px)">
+        <div class="panel-head tx-head">
+          <h2 class="panel-title" id="tx-title">Giao dịch</h2>
+          <div class="row-flex tx-tools">
+            <div class="affix affix--pre tx-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
+              <label class="visually-hidden" for="q">Tìm giao dịch</label>
+              <input class="input" id="q" type="search" placeholder="Tìm nhãn hàng hoặc quảng cáo">
+            </div>
+            <label class="visually-hidden" for="f-brand">Lọc theo nhãn hàng</label>
+            <select class="select" id="f-brand"><option value="">Tất cả nhãn hàng</option></select>
+            <button class="btn btn-soft btn--plain" type="button" data-csv><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v11M7.5 11l4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg><span>Xuất CSV</span></button>
+          </div>
+        </div>
+        <div id="tx"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog class="dlg" id="wd-dlg" aria-labelledby="wd-title" data-sticky>
+    <form class="dlg-body" id="wd-form" novalidate>
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="wd-title">Rút tiền</h2>
+        <button class="icon-btn icon-btn--sm" type="button" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>
+      </div>
+
+      <div data-wd-step="form" class="stack" style="--gap:18px">
+        <div class="fld">
+          <label for="wd-amount">Số tiền</label>
+          <div class="input-row">
+            <div class="affix" style="flex:1"><input class="input num" id="wd-amount" type="number" inputmode="decimal" min="10" step="0.01" aria-describedby="wd-amount-hint wd-amount-err"><span>USDC</span></div>
+            <button class="btn btn-soft btn--plain" type="button" data-max>Tối đa</button>
+          </div>
+          <p class="hint" id="wd-amount-hint"></p>
+          <p class="err" id="wd-amount-err"></p>
+        </div>
+        <fieldset>
+          <legend>Nhận về</legend>
+          <div class="stack" style="--gap:10px">
+            <label class="radio-tile"><input type="radio" name="dest" value="wallet" checked><span><strong>Ví ngoài</strong><small>Chuyển USDC tới địa chỉ ví bạn chọn.</small></span></label>
+            <label class="radio-tile is-disabled"><input type="radio" name="dest" value="bank" disabled><span><strong>Tài khoản ngân hàng</strong><small>Qua đối tác chuyển tiền. Sắp có ở Việt Nam.</small></span></label>
+          </div>
+        </fieldset>
+        <div class="fld" data-addr>
+          <label for="wd-addr">Địa chỉ ví nhận</label>
+          <input class="input" id="wd-addr" autocomplete="off" spellcheck="false" value="0x71C7656EC7ab88b098defB751B7401B5f6d89A3e" translate="no">
+          <p class="hint">Kiểm tra kỹ địa chỉ. Tiền gửi nhầm địa chỉ không lấy lại được.</p>
+          <p class="err" id="wd-addr-err"></p>
+        </div>
+        <dl class="kv well" style="padding:6px 18px">
+          <div><dt>Phí chuyển</dt><dd class="num" data-fee></dd></div>
+          <div><dt>Bạn nhận được</dt><dd class="num" data-recv></dd></div>
+        </dl>
+        <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit">Tiếp tục</button></div>
+      </div>
+
+      <div data-wd-step="confirm" class="stack" style="--gap:18px" hidden>
+        <p class="dlg-text">Kiểm tra lại trước khi chuyển. Sau khi xác nhận, giao dịch không thể hủy.</p>
+        <ul class="dlg-list" data-wd-summary></ul>
+        <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-wd-back>Quay lại</button><button class="btn btn-primary" type="button" data-wd-go><span class="btn-label">Xác nhận rút tiền</span><span class="btn-spinner" aria-hidden="true"></span></button></div>
+      </div>
+
+      <div data-wd-step="done" hidden>
+        <div class="state state--ok" role="status">
+          <div class="state-art" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+          <p class="state-title">Đã chuyển tiền</p>
+          <p class="state-text" data-wd-done-text></p>
+        </div>
+        <div class="well stack" style="--gap:6px"><p class="micro">Mã giao dịch</p><p class="hash" data-wd-tx></p><a class="text-link" data-wd-link target="_blank" rel="noopener">Xem trên trình duyệt khối <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5M19 5l-8 8"/><path d="M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/></svg></a></div>
+        <div class="dlg-actions" style="margin-top:18px"><button class="btn btn-primary" type="button" data-close>Xong</button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../data.js"></script>
+  <script src="../i18n-app.js"></script>
+  <script src="../app.js"></script>
+  <script src="../js/chart.js"></script>
+  <script src="../js/creator-earnings.js"></script>
+</body>
+</html>

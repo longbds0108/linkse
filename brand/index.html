@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tổng quan nhãn hàng — Likeness</title>
+  <meta name="theme-color" content="#ececee">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111113'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&display=swap">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../app.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body data-shell="brand" data-page="home">
+  <main id="content" class="app-main">
+    <div class="app-inner">
+      <header class="page-head">
+        <div class="rule-row" data-reveal><p class="micro">Tổng quan</p><p class="micro" data-today></p></div>
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title" data-split data-hello>Lumi Skincare</h1>
+            <p class="page-lede" data-reveal style="--d:160ms">Chi phí, tiến độ và quyền sử dụng của mọi quảng cáo, ở một nơi.</p>
+          </div>
+          <div class="page-actions" data-reveal style="--d:220ms">
+            <a class="btn btn-soft btn--plain" href="agents.html"><span>Quản lý agent</span></a>
+            <a class="btn btn-primary" href="creators.html" data-magnetic><span>Tìm creator</span><svg class="btn-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </div>
+      </header>
+
+      <section class="panel wallet" id="wallet" aria-labelledby="w-title">
+        <div class="wallet-head">
+          <h2 class="panel-title" id="w-title">Ví ký quỹ</h2>
+          <div class="row-flex">
+            <button class="btn btn-soft btn--plain btn-sm" type="button" data-withdraw>Rút tiền</button>
+            <button class="btn btn-primary btn-sm" type="button" data-deposit><span>Nạp tiền</span></button>
+          </div>
+        </div>
+        <div id="wallet-body"></div>
+      </section>
+
+      <section aria-label="Số liệu chiến dịch" id="stats" style="margin-top:clamp(16px,1.8vw,28px)"></section>
+
+      <div id="guide"></div>
+
+      <div class="grid grid-main" style="margin-top:clamp(16px,1.8vw,28px)" id="lower">
+        <section class="panel" aria-labelledby="act-title">
+          <div class="panel-head"><h2 class="panel-title" id="act-title">Việc gần đây</h2><a class="text-link" href="campaigns.html">Xem chiến dịch <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+          <div id="activity"></div>
+        </section>
+        <section class="panel" aria-labelledby="ag-title">
+          <div class="panel-head"><h2 class="panel-title" id="ag-title">Hạn mức agent</h2><a class="text-link" href="agents.html">Quản lý <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+          <div id="agents"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Nạp tiền: 2 bước (cho phép → nạp) -->
+  <dialog class="dlg" id="dep-dlg" aria-labelledby="dep-title" data-sticky>
+    <form class="dlg-body" id="dep-form" novalidate>
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dep-title">Nạp USDC vào ví ký quỹ</h2>
+        <button class="icon-btn icon-btn--sm" type="button" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>
+      </div>
+      <p class="dlg-text">Tiền nạp vào là số dư tự do. Khi creator duyệt giấy phép, phần tiền tương ứng được giữ lại và chỉ trả cho creator sau mỗi quảng cáo hoàn tất. Bạn rút số dư tự do bất cứ lúc nào.</p>
+      <div class="fld">
+        <label for="dep-amount">Số tiền</label>
+        <div class="affix"><input class="input num" id="dep-amount" type="number" inputmode="decimal" min="50" step="1" value="2000" aria-describedby="dep-err"><span>USDC</span></div>
+        <div class="chips" style="margin-top:4px"><button class="chip" type="button" data-amt="500">500</button><button class="chip" type="button" data-amt="2000">2.000</button><button class="chip" type="button" data-amt="5000">5.000</button></div>
+        <p class="err" id="dep-err"></p>
+      </div>
+      <ol class="dep-steps" data-dep-steps>
+        <li data-s="approve"><span class="tl-dot" aria-hidden="true"></span><div><p class="tl-title">1. Cho phép dùng USDC</p><p class="tl-sub" data-sub>Ví của bạn xác nhận cho Likeness chuyển đúng số tiền này.</p></div></li>
+        <li data-s="deposit"><span class="tl-dot" aria-hidden="true"></span><div><p class="tl-title">2. Nạp vào ví ký quỹ</p><p class="tl-sub" data-sub>Tiền chuyển vào ví ký quỹ trên mạng Arc.</p></div></li>
+      </ol>
+      <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit" data-dep-go><span class="btn-label">Bắt đầu nạp</span><span class="btn-spinner" aria-hidden="true"></span></button></div>
+    </form>
+  </dialog>
+
+  <dialog class="dlg" id="wd-dlg" aria-labelledby="bwd-title">
+    <form class="dlg-body" id="bwd-form" novalidate>
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="bwd-title">Rút số dư tự do</h2>
+        <button class="icon-btn icon-btn--sm" type="button" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>
+      </div>
+      <p class="dlg-text">Chỉ rút được số dư tự do. Tiền đang giữ cho giấy phép sẽ thành số dư tự do khi giấy phép hết hạn hoặc bị thu hồi.</p>
+      <div class="fld">
+        <label for="bwd-amount">Số tiền</label>
+        <div class="affix"><input class="input num" id="bwd-amount" type="number" inputmode="decimal" min="1" step="1" aria-describedby="bwd-hint bwd-err"><span>USDC</span></div>
+        <p class="hint" id="bwd-hint"></p><p class="err" id="bwd-err"></p>
+      </div>
+      <div class="fld">
+        <label for="bwd-addr">Ví nhận</label>
+        <input class="input" id="bwd-addr" value="0x3fA9b2C41d07E8f6a1B2c3D4e5F60718293a4B5c" spellcheck="false" translate="no">
+        <p class="err" id="bwd-addr-err"></p>
+      </div>
+      <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit"><span class="btn-label">Rút tiền</span><span class="btn-spinner" aria-hidden="true"></span></button></div>
+    </form>
+  </dialog>
+
+  <script src="../data.js"></script>
+  <script src="../i18n-app.js"></script>
+  <script src="../app.js"></script>
+  <script src="../js/brand-home.js"></script>
+</body>
+</html>

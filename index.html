@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Likeness — Cấp phép gương mặt cho quảng cáo AI trên Arc</title>
+  <meta name="description" content="Cho thuê gương mặt cho quảng cáo AI. Bạn đặt giá, bạn duyệt, và chỉ được trả khi quảng cáo đã tạo xong.">
+  <meta name="theme-color" content="#ececee">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Likeness">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:title" content="Likeness — Cấp phép gương mặt cho quảng cáo AI trên Arc">
+  <meta property="og:description" content="Bạn đặt giá, bạn duyệt từng quảng cáo. Tiền chỉ chuyển khi quảng cáo đã tạo xong.">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111113'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+  <script src="ripple.js" defer></script>
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content" data-i18n="skip">Bỏ qua, đi tới nội dung chính</a>
+
+  <!-- ============ HEADER ============ -->
+  <header class="site-header" data-header>
+    <div class="container header-inner">
+      <div class="header-left">
+        <a class="brand" href="#" data-i18n-aria="brandAria" aria-label="Likeness — về đầu trang">
+          <span class="brand-orb" aria-hidden="true"></span>
+          <span class="brand-word">likeness</span>
+        </a>
+        <p class="status-chip">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-text">
+            <span class="status-line"><strong data-clock>--:--</strong> <span class="status-sep">·</span> <span data-i18n="statusLocal">giờ địa phương</span></span>
+          </span>
+        </p>
+      </div>
+
+      <nav class="nav" data-i18n-aria="navMainAria" aria-label="Chính">
+        <div class="nav-group">
+          <ul class="nav-list">
+            <li><a class="nav-link" href="#features" data-i18n="navProcess">Quy trình</a></li>
+            <li><a class="nav-link" href="verify.html" data-i18n="navVerify">Kiểm chứng quảng cáo</a></li>
+          </ul>
+          <span class="micro nav-caption" aria-hidden="true" data-i18n="navProductCaption">Sản phẩm</span>
+        </div>
+        <div class="nav-group">
+          <ul class="nav-list">
+            <li><a class="nav-link" href="#vision" data-i18n="navAbout">Về Likeness</a></li>
+            <li><a class="nav-link" href="#start" data-i18n="navContact">Liên hệ</a></li>
+          </ul>
+          <span class="micro nav-caption" aria-hidden="true" data-i18n="navCompanyCaption">Công ty</span>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" data-i18n-aria="langGroupAria" aria-label="Ngôn ngữ">
+          <button class="lang-btn" type="button" data-lang="vi" aria-pressed="true">VN</button>
+          <button class="lang-btn" type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <a class="btn btn-primary btn-sm" href="creator/onboarding.html" data-magnetic>
+          <span data-i18n="ctaCreator">Tôi là creator</span>
+          <svg class="btn-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
+          <span class="visually-hidden" data-i18n="menuOpen">Mở menu</span>
+          <span class="menu-icon" aria-hidden="true"><span></span><span></span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu" data-mobile-menu hidden>
+      <nav class="container" data-i18n-aria="mobileAria" aria-label="Di động">
+        <ul class="mobile-list">
+          <li><a href="#features" data-menu-link><span class="mobile-index">01</span><span data-i18n="navProcess">Quy trình</span></a></li>
+          <li><a href="verify.html" data-menu-link><span class="mobile-index">02</span><span data-i18n="navVerify">Kiểm chứng quảng cáo</span></a></li>
+          <li><a href="#vision" data-menu-link><span class="mobile-index">03</span><span data-i18n="navAbout">Về Likeness</span></a></li>
+          <li><a href="#start" data-menu-link><span class="mobile-index">04</span><span data-i18n="navContact">Liên hệ</span></a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+
+    <!-- ============ HERO ============ -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-art" aria-hidden="true">
+        <canvas class="ripple-canvas" data-ripple="hero"></canvas>
+        <div class="ripple-fallback"></div>
+      </div>
+
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1 class="hero-title" id="hero-title" data-split data-i18n-html="heroTitle">Cho thuê gương mặt cho quảng cáo AI. <span class="tone">Bạn quyết định mọi thứ.</span></h1>
+          <p class="hero-lede" data-reveal style="--d: 320ms" data-i18n="heroLede">
+            Đặt giá, duyệt từng quảng cáo, nhận USDC trên Arc. Không quảng cáo nào chạy khi bạn chưa đồng ý.
+          </p>
+          <div class="hero-actions" data-reveal style="--d: 440ms">
+            <a class="btn btn-primary" href="creator/onboarding.html" data-magnetic>
+              <span data-i18n="ctaCreator">Tôi là creator</span>
+              <svg class="btn-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="btn btn-soft" href="brand/index.html">
+              <span data-i18n="ctaBrand">Tôi là nhãn hàng</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TECHNOLOGY STRIP ============ -->
+    <section class="tech" aria-labelledby="tech-title">
+      <div class="container">
+        <div class="rule-row" data-reveal>
+          <h2 class="micro" id="tech-title" data-i18n="techTitle">Chạy trên Arc</h2>
+          <p class="micro" data-i18n="techTags">USDC · Smart contract · C2PA</p>
+        </div>
+        <div class="tech-well" data-reveal style="--d: 120ms">
+          <div class="marquee" data-marquee>
+            <ul class="marquee-track">
+              <li class="tech-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7 3 12l5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Arc</li>
+              <li class="tech-item tech-item--caps"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 9.5c.5-1 1.6-1.5 3-1.5 1.7 0 2.8.8 2.8 2s-1 1.7-2.8 2-2.8.8-2.8 2 1.1 2 2.8 2c1.4 0 2.5-.5 3-1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>USDC</li>
+              <li class="tech-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5c-2 0-3 1-3 3v2c0 1-1 2-2 2 1 0 2 1 2 2v2c0 2 1 3 3 3m6-14c2 0 3 1 3 3v2c0 1 1 2 2 2-1 0-2 1-2 2v2c0 2-1 3-3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Solidity</li>
+              <li class="tech-item tech-item--caps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Zm0 0v18M4 7.5l8 4.5 8-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>EIP-712</li>
+              <li class="tech-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18C8 4 16 4 20 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="4" cy="18" r="2" fill="currentColor"/><circle cx="20" cy="18" r="2" fill="currentColor"/></svg>SHA-256</li>
+              <li class="tech-item tech-item--caps"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 16 12 8l3 8M10 13.5h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>C2PA</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ METRICS (ẩn cho tới khi có số liệu thật; xem docs/DECISIONS.md mục 6) ============ -->
+    <section class="section metrics" id="performance" aria-labelledby="metrics-title" hidden>
+      <div class="container">
+        <div class="rule-row" data-reveal>
+          <p class="micro" data-i18n="metricsKicker">Hiệu năng</p>
+          <p class="micro"><span data-i18n="metricsLive">Đo trực tiếp</span> · <span data-year>2026</span></p>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="dial-wrap" data-reveal>
+            <div class="dial" data-dial>
+              <div class="dial-plate">
+                <span class="dial-ring r1"></span>
+                <span class="dial-ring r2"></span>
+                <span class="dial-ring r3"></span>
+                <span class="dial-wave" aria-hidden="true"></span>
+                <span class="dial-wave w2" aria-hidden="true"></span>
+                <svg class="dial-progress" viewBox="0 0 200 200" aria-hidden="true">
+                  <circle class="track" cx="100" cy="100" r="92"/>
+                  <circle class="bar" cx="100" cy="100" r="92" data-fps-ring/>
+                </svg>
+                <div class="dial-core">
+                  <p class="dial-readout">
+                    <span class="dial-value"><span data-fps>—</span><small>fps</small></span>
+                    <span class="dial-unit" data-i18n-html="dialUnit">Khung hình mỗi giây<br>trên thiết bị của bạn</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="metrics-side">
+            <h2 class="metrics-title" id="metrics-title" data-split data-i18n-html="metricsTitle">Mọi số liệu ở đây do trình duyệt của bạn đo. <span class="tone">Không số nào được viết sẵn.</span></h2>
+
+            <ul class="metric-list">
+              <li class="metric" data-reveal>
+                <span class="metric-icon" aria-hidden="true"><span></span></span>
+                <span class="metric-value"><span data-metric="load">—</span><small>ms</small></span>
+                <p class="metric-label"><span data-i18n="metricLoad">Thời gian tải trang</span> <span class="metric-note" data-note="load" data-i18n="metricMeasuring">Đang đo…</span></p>
+              </li>
+              <li class="metric" data-reveal style="--d: 80ms">
+                <span class="metric-icon" aria-hidden="true"><span></span></span>
+                <span class="metric-value"><span data-metric="fcp">—</span><small>ms</small></span>
+                <p class="metric-label"><span data-i18n="metricFcp">Thời gian hiển thị nội dung đầu tiên</span> <span class="metric-note" data-note="fcp" data-i18n="metricMeasuring">Đang đo…</span></p>
+              </li>
+              <li class="metric" data-reveal style="--d: 160ms">
+                <span class="metric-icon" aria-hidden="true"><span></span></span>
+                <span class="metric-value"><span data-metric="weight">—</span><small>KB</small></span>
+                <p class="metric-label"><span data-i18n="metricWeight">Tài nguyên đã tải</span> <span class="metric-note" data-note="weight" data-i18n="metricMeasuring">Đang đo…</span></p>
+              </li>
+              <li class="metric metric--accent" data-reveal style="--d: 240ms">
+                <span class="metric-icon" aria-hidden="true"><span></span></span>
+                <span class="metric-value"><span data-metric="libs">—</span></span>
+                <p class="metric-label"><span data-i18n="metricLibs">Thư viện JavaScript bên ngoài</span> <span class="metric-note" data-note="libs" data-i18n="metricCounting">Đang đếm…</span></p>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FEATURES ============ -->
+    <section class="section features" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <div class="rule-row" data-reveal>
+          <p class="micro" data-i18n="featuresKicker">Quy trình</p>
+          <p class="micro" data-i18n="featuresCount">Năm bước · một luồng</p>
+        </div>
+
+        <header class="features-head">
+          <h2 class="section-title" id="features-title" data-split data-i18n="featuresTitle">Không quảng cáo nào chạy khi bạn chưa duyệt.</h2>
+          <div class="features-aside" data-reveal style="--d: 160ms">
+            <p data-i18n="featuresAside">Bạn đặt điều khoản. Nhãn hàng đề xuất. Bạn duyệt. Quảng cáo xong thì tiền về ví bạn. Ai cũng kiểm tra được file là thật.</p>
+            <a class="text-link" href="docs/PLAN.md"><span data-i18n="featuresMore">Xem kế hoạch đầy đủ</span> <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </header>
+
+        <div class="bento">
+          <!-- 01 · rings -->
+          <article class="card card--a" data-tilt data-reveal>
+            <header class="card-top"><p class="micro" data-i18n="cardTerms">Điều khoản</p><p class="micro">01</p></header>
+            <div class="card-art art-rings" aria-hidden="true">
+              <div class="rings">
+                <span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span>
+                <i class="rings-pulse"></i><i class="rings-pulse p2"></i>
+              </div>
+            </div>
+            <h3 class="card-text" data-i18n="cardTermsText">Bạn đặt giá, ngành hàng và số lần được dùng.</h3>
+          </article>
+
+          <!-- 02 · modules -->
+          <article class="card card--b" data-tilt data-reveal style="--d: 90ms">
+            <header class="card-top"><p class="micro" data-i18n="cardPropose">Đề xuất</p><p class="micro">02</p></header>
+            <div class="card-art art-modules" aria-hidden="true">
+              <div class="tiles">
+                <span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span>
+              </div>
+            </div>
+            <h3 class="card-text" data-i18n="cardProposeText">Nhãn hàng gửi ý tưởng quảng cáo, trong phạm vi bạn cho phép.</h3>
+          </article>
+
+          <!-- 03 · connect -->
+          <article class="card card--c" data-tilt data-reveal>
+            <header class="card-top"><p class="micro" data-i18n="cardApprove">Duyệt</p><p class="micro">03</p></header>
+            <div class="card-art art-keys" aria-hidden="true">
+              <span class="key key--raised"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+              <span class="key key--inset"><svg viewBox="0 0 24 24"><path d="m7.5 7.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+            </div>
+            <h3 class="card-text" data-i18n="cardApproveText">Bạn duyệt hoặc từ chối từng quảng cáo.</h3>
+          </article>
+
+          <!-- 04 · control (real switch) -->
+          <article class="card card--d" data-tilt data-reveal style="--d: 90ms">
+            <header class="card-top"><p class="micro" data-i18n="cardPay">Thanh toán</p><p class="micro">04</p></header>
+            <div class="card-art art-switch">
+              <button class="switch" type="button" role="switch" aria-checked="false" data-i18n-aria="switchAria" aria-label="Tạm giữ đề xuất" data-switch>
+                <span class="switch-knob" aria-hidden="true"></span>
+              </button>
+              <p class="switch-state micro" data-switch-state aria-live="polite" data-i18n="switchOff" data-i18n-on="switchOn" data-i18n-off="switchOff">Đang nhận đề xuất</p>
+            </div>
+            <h3 class="card-text" data-i18n="cardPayText">Tiền chuyển cho bạn khi quảng cáo đã tạo xong.</h3>
+          </article>
+
+          <!-- 05 · baseline bars -->
+          <article class="card card--e" data-tilt data-reveal style="--d: 180ms">
+            <header class="card-top"><p class="micro" data-i18n="cardVerify">Kiểm chứng</p><p class="micro">05</p></header>
+            <div class="card-art art-bars" aria-hidden="true">
+              <div class="pills">
+                <span style="--h:.62;--i:0"></span><span style="--h:.78;--i:1"></span><span style="--h:.7;--i:2"></span>
+                <span style="--h:.86;--i:3"></span><span style="--h:.74;--i:4"></span><span style="--h:.9;--i:5"></span>
+                <span style="--h:.66;--i:6"></span><span style="--h:1;--i:7"></span>
+                <i class="pills-dot"></i>
+              </div>
+            </div>
+            <h3 class="card-text" data-i18n="cardVerifyText">Ai cũng kiểm tra được file có thật hay không.</h3>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ EDITORIAL ============ -->
+    <section class="section editorial" id="vision" aria-labelledby="vision-title">
+      <div class="container">
+        <div class="rule-row" data-reveal>
+          <p class="micro" data-i18n="principlesKicker">Nguyên tắc</p>
+          <p class="micro" data-i18n="principlesCaption">Đặt điều khoản · Duyệt · Trả khi xong</p>
+        </div>
+        <h2 class="visually-hidden" id="vision-title" data-i18n="aboutHeading">Về Likeness</h2>
+        <p class="editorial-text" data-scrub data-i18n="principlesText">Gương mặt là của bạn. Bạn luôn có quyền nói không, và có thể thu hồi quyền dùng bất cứ lúc nào.</p>
+
+        <div class="editorial-grid">
+          <article class="principle" data-reveal>
+            <h3 class="micro" data-i18n="p1Title">Điều khoản</h3>
+            <p data-i18n="p1Text">Bạn đặt giá và phạm vi dùng. Mọi thay đổi đều có phiên bản.</p>
+          </article>
+          <article class="principle" data-reveal style="--d: 100ms">
+            <h3 class="micro" data-i18n="p2Title">Duyệt</h3>
+            <p data-i18n="p2Text">Không quảng cáo nào được tạo khi bạn chưa đồng ý. Đề xuất không duyệt trong 72 giờ sẽ tự hết hạn.</p>
+          </article>
+          <article class="principle" data-reveal style="--d: 200ms">
+            <h3 class="micro" data-i18n="p3Title">Trả khi xong</h3>
+            <p data-i18n="p3Text">Thu hồi quyền dùng bằng một thao tác. Quảng cáo đang chờ sẽ bị hủy.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FINAL CTA ============ -->
+    <section class="section cta-section" id="start" aria-labelledby="cta-title">
+      <div class="container">
+        <div class="cta" data-reveal>
+          <div class="cta-art" aria-hidden="true">
+            <canvas class="ripple-canvas" data-ripple="cta"></canvas>
+            <div class="ripple-fallback"></div>
+          </div>
+          <h2 class="cta-title" id="cta-title" data-i18n-html="ctaTitle">Bắt đầu với giá của bạn. <span class="tone">Bạn quyết định.</span></h2>
+          <div class="cta-side">
+            <div class="cta-actions">
+              <a class="btn btn-primary" href="creator/onboarding.html" data-magnetic>
+                <span class="btn-label" data-i18n="ctaCreator">Tôi là creator</span>
+                <svg class="btn-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+              <a class="btn btn-soft" href="brand/index.html">
+                <span class="btn-label" data-i18n="ctaBrand">Tôi là nhãn hàng</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-row">
+        <a class="brand" href="#" data-i18n-aria="brandAria" aria-label="Likeness — về đầu trang">
+          <span class="brand-orb" aria-hidden="true"></span>
+          <span class="brand-word">likeness</span>
+        </a>
+        <p class="status-chip status-chip--flat">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-text">
+            <strong><span data-i18n="footerOpened">Mở trang lúc</span> <span data-opened>--:--</span></strong>
+            <small class="micro" data-i18n="footerDevice">Giờ thiết bị của bạn</small>
+          </span>
+        </p>
+        <nav class="footer-nav" data-i18n-aria="footerAria" aria-label="Chân trang">
+          <div class="nav-group">
+            <ul class="nav-list">
+              <li><a href="#features" data-i18n="navProcess">Quy trình</a></li>
+              <li><a href="verify.html" data-i18n="navVerify">Kiểm chứng quảng cáo</a></li>
+              <li><a href="#vision" data-i18n="navAbout">Về Likeness</a></li>
+            </ul>
+            <span class="micro nav-caption" aria-hidden="true" data-i18n="navProductCaption">Sản phẩm</span>
+          </div>
+          <div class="nav-group">
+            <ul class="nav-list">
+              <li><a href="docs/PLAN.md" data-i18n="footerPlan">Kế hoạch</a></li>
+              <li><a href="https://github.com/longbds0108/likeness">GitHub</a></li>
+              <li><a href="#start" data-i18n="navContact">Liên hệ</a></li>
+            </ul>
+            <span class="micro nav-caption" aria-hidden="true" data-i18n="footerResources">Tài nguyên</span>
+          </div>
+        </nav>
+        <a class="to-top" href="#">
+          <span data-i18n="footerTop">Lên đầu trang</span>
+          <span class="to-top-orb" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 13V3m-4 4 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </a>
+      </div>
+
+      <p class="wordmark" aria-hidden="true">likeness</p>
+
+      <div class="footer-bottom micro">
+        <p>© 2026 Likeness</p>
+        <p data-i18n="footerLegal">Quyền riêng tư · Bảo mật · Điều khoản</p>
+        <p data-i18n="footerTag">Cấp phép có kiểm soát</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="i18n.js"></script>
+</body>
+</html>

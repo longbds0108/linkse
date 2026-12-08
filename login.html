@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Đăng nhập — Likeness</title>
+  <meta name="description" content="Đăng nhập vào Likeness bằng email, Google hoặc ví.">
+  <meta name="theme-color" content="#ececee">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111113'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="app.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body data-shell="public" data-page="login" data-no-footer>
+  <main id="content">
+    <section class="hero login-hero" aria-labelledby="login-title">
+      <div class="hero-art" aria-hidden="true">
+        <canvas class="ripple-canvas" data-ripple="hero"></canvas>
+        <div class="ripple-fallback"></div>
+      </div>
+
+      <div class="container hero-grid">
+        <div class="panel login-card" data-reveal>
+
+          <!-- Bước 1: chọn cách đăng nhập -->
+          <div data-step="start">
+            <p class="micro">Đăng nhập</p>
+            <h1 class="page-title login-title" id="login-title">Chào mừng tới Likeness.</h1>
+            <p class="page-lede">Một tài khoản cho cả creator và nhãn hàng.</p>
+
+            <form class="cta-form login-form" id="email-form" novalidate>
+              <label class="visually-hidden" for="email">Email</label>
+              <input class="field" id="email" type="email" name="email" placeholder="ten@email.com" autocomplete="email" required>
+              <button class="btn btn-primary" type="submit"><span class="btn-label">Tiếp tục với email</span><span class="btn-spinner" aria-hidden="true"></span></button>
+            </form>
+            <p class="form-status" id="email-status" aria-live="polite"></p>
+
+            <button class="btn btn-soft btn--plain btn-block" type="button" id="google-btn">
+              <span class="btn-label row-flex" style="--gap:10px"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M19 12.2h-7v2.6h4.2a5 5 0 1 1-1.3-5.4"/></svg><span>Tiếp tục với Google</span></span>
+              <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+
+            <div class="login-alt">
+              <button class="text-link" type="button" data-open="wallet-dlg">Kết nối ví <span class="muted">(MetaMask, Rabby)</span></button>
+            </div>
+
+            <p class="login-note">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 19 6v6c0 4.2-3 7.3-7 8.5-4-1.2-7-4.3-7-8.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>
+              <span>Tài khoản đi kèm ví được tạo tự động. Bạn không cần biết gì về crypto.</span>
+            </p>
+          </div>
+
+          <!-- Bước 2: mã OTP -->
+          <div data-step="otp" hidden>
+            <button class="text-link" type="button" data-back="start">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H6m5-5-5 5 5 5"/></svg>
+              <span>Đổi email</span>
+            </button>
+            <h2 class="page-title login-title">Nhập mã xác nhận</h2>
+            <p class="page-lede" data-otp-text></p>
+
+            <form id="otp-form" class="stack" style="--gap:14px;margin-top:24px" novalidate>
+              <div class="otp" role="group" aria-label="Mã xác nhận 6 chữ số" data-otp>
+                <input inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Chữ số 1">
+                <input inputmode="numeric" maxlength="1" aria-label="Chữ số 2">
+                <input inputmode="numeric" maxlength="1" aria-label="Chữ số 3">
+                <input inputmode="numeric" maxlength="1" aria-label="Chữ số 4">
+                <input inputmode="numeric" maxlength="1" aria-label="Chữ số 5">
+                <input inputmode="numeric" maxlength="1" aria-label="Chữ số 6">
+              </div>
+              <p class="err" id="otp-err" role="alert"></p>
+              <button class="btn btn-primary btn-block" type="submit" id="otp-submit"><span class="btn-label">Xác nhận</span><span class="btn-spinner" aria-hidden="true"></span></button>
+            </form>
+            <p class="hint login-resend">Không nhận được mã? <button class="text-link" type="button" id="resend" disabled></button></p>
+            <p class="hint">Bản thử: nhập 000000 để xem trạng thái mã sai, mã khác để tiếp tục.</p>
+          </div>
+
+          <!-- Bước 3: chọn vai trò (lần đầu đăng nhập) -->
+          <div data-step="role" hidden>
+            <p class="micro">Lần đầu đăng nhập</p>
+            <h2 class="page-title login-title">Bạn dùng Likeness với vai trò nào?</h2>
+            <p class="page-lede">Bạn có thể đổi vai trò sau trong Cài đặt.</p>
+            <div class="role-grid">
+              <button class="role-card" type="button" data-role="creator">
+                <span class="role-art" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span></span>
+                <span class="role-title">Tôi là creator</span>
+                <span class="role-sub">Cho thuê gương mặt và nhận tiền.</span>
+                <svg class="btn-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <button class="role-card" type="button" data-role="brand">
+                <span class="role-art role-art--tiles" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <span class="role-title">Tôi là nhãn hàng</span>
+                <span class="role-sub">Tạo quảng cáo với gương mặt được cấp phép.</span>
+                <svg class="btn-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bước 4: thành công -->
+          <div data-step="success" hidden>
+            <div class="state state--ok" role="status">
+              <div class="state-art" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+              <h2 class="state-title">Đăng nhập thành công</h2>
+              <p class="state-text" data-success-text></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="dlg" id="wallet-dlg" aria-labelledby="wallet-title">
+    <div class="dlg-body">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="wallet-title">Kết nối ví</h2>
+        <button class="icon-btn icon-btn--sm" type="button" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>
+      </div>
+      <p class="dlg-text">Dành cho người đã có ví. Nếu chưa có, hãy dùng email: chúng tôi tạo ví cho bạn.</p>
+      <div class="stack" style="--gap:10px">
+        <button class="wallet-opt" type="button" data-wallet="MetaMask"><span class="ava ava--sm" aria-hidden="true">M</span><span>MetaMask</span><span class="spacer"></span><span class="micro" data-wallet-state></span></button>
+        <button class="wallet-opt" type="button" data-wallet="Rabby"><span class="ava ava--sm" aria-hidden="true">R</span><span>Rabby</span><span class="spacer"></span><span class="micro" data-wallet-state></span></button>
+      </div>
+      <p class="err" id="wallet-err" role="alert"></p>
+    </div>
+  </dialog>
+
+  <script src="data.js"></script>
+  <script src="i18n-app.js"></script>
+  <script src="app.js"></script>
+  <script src="ripple.js" defer></script>
+  <script src="js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Điều khoản cấp phép — Likeness</title>
+  <meta name="theme-color" content="#ececee">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111113'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&display=swap">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../app.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body data-shell="creator" data-page="terms">
+  <main id="content" class="app-main">
+    <div class="app-inner">
+      <header class="page-head">
+        <div class="rule-row" data-reveal><p class="micro">Điều khoản</p><p class="micro" data-version></p></div>
+        <div class="page-title-row">
+          <div>
+            <h1 class="page-title" data-split>Bạn đặt giá và phạm vi dùng.</h1>
+            <p class="page-lede" data-reveal style="--d:160ms">Nhãn hàng chỉ đề xuất được trong phạm vi này. Đề xuất vượt điều khoản sẽ bị chặn trước khi tới bạn.</p>
+          </div>
+        </div>
+      </header>
+
+      <div class="grid grid-side">
+        <form class="panel" id="terms-form" novalidate aria-labelledby="form-title">
+          <div class="panel-head"><h2 class="panel-title" id="form-title">Điều khoản hiện tại</h2><span class="micro" data-dirty-label></span></div>
+          <div id="terms-fields"></div>
+          <div class="banner banner--info tf-version">
+            <span class="banner-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg></span>
+            <div><strong>Thay đổi chỉ áp dụng cho giấy phép mới</strong>Giấy phép đang hiệu lực giữ nguyên điều khoản tại thời điểm bạn duyệt.</div>
+          </div>
+          <div class="tf-actions">
+            <p class="hint" data-save-state aria-live="polite"></p>
+            <button class="btn btn-ghost" type="button" data-reset disabled>Hoàn tác</button>
+            <button class="btn btn-primary" type="submit" data-save disabled><span class="btn-label">Lưu thay đổi</span><span class="btn-spinner" aria-hidden="true"></span></button>
+          </div>
+        </form>
+
+        <aside class="sticky-col" aria-labelledby="pv-title">
+          <p class="micro" style="margin-bottom:12px" id="pv-title">Nhãn hàng sẽ thấy điều khoản của bạn như thế này</p>
+          <div class="panel creator-card preview-card" data-preview></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <script src="../data.js"></script>
+  <script src="../i18n-app.js"></script>
+  <script src="../app.js"></script>
+  <script src="../js/terms-form.js"></script>
+  <script src="../js/creator-terms.js"></script>
+</body>
+</html>
