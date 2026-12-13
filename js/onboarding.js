@@ -222,6 +222,10 @@
       var tv = termsApi.get();
       var me = LD.creator(LD.me.creator);
       L.setDemo('profile', { name: name.value.trim(), bio: bio.value.trim(), country: country.value });
+      try {
+        var googleSub = localStorage.getItem('likeness-google-sub');
+        if (googleSub) localStorage.setItem('likeness-creator-profile:' + googleSub, JSON.stringify({ name: name.value.trim(), bio: bio.value.trim(), country: country.value }));
+      } catch (e) {}
       L.setDemo('terms', Object.assign({}, tv, { termsVersion: me.termsVersion }));
       try { localStorage.removeItem(KEY); } catch (e) {}
       $('#ob-form').hidden = true;

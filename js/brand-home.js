@@ -4,8 +4,13 @@
   var L = window.L, LD = window.LD, $ = L.$, $$ = L.$$, t = L.t, esc = L.esc, fmt = L.fmt;
   var brand = LD.brands[LD.me.brand];
   var NEW = L.state === 'empty';
+  var brandProfile = null;
+  try {
+    var googleSub = localStorage.getItem('likeness-google-sub');
+    brandProfile = JSON.parse(localStorage.getItem(googleSub ? 'likeness-brand-profile:' + googleSub : 'likeness-brand-profile') || 'null');
+  } catch (e) {}
   $('[data-today]').textContent = fmt.date(LD.NOW);
-  $('[data-hello]').textContent = brand.name;
+  $('[data-hello]').textContent = brandProfile && brandProfile.name ? brandProfile.name : brand.name;
   $('[data-hello]').setAttribute('translate', 'no');
 
   var lics = LD.licenses.filter(function (l) { return l.brand === brand.id; });

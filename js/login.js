@@ -109,6 +109,10 @@
 
   /* ---------- Google Identity Services ---------- */
   var googleStatus = $('#google-status');
+  function rememberGoogleUser(user) {
+    if (!user || !user.googleSub) return;
+    try { localStorage.setItem('likeness-google-sub', user.googleSub); } catch (e) {}
+  }
   function googleMessage(message, isError) {
     googleStatus.textContent = message || '';
     googleStatus.classList.toggle('is-error', Boolean(isError));
@@ -128,6 +132,7 @@
       });
       var data = await result.json();
       if (!result.ok) throw new Error(data.error || t('Đăng nhập Google không thành công.'));
+      rememberGoogleUser(data.user);
       googleMessage('');
       afterAuth();
     } catch (error) {
@@ -173,7 +178,11 @@
         width: Math.min(420, Math.max(240, $('#google-signin').clientWidth))
       });
       var sessionResponse = await fetch('/api/auth/me', { credentials: 'same-origin' });
-      if (sessionResponse.ok) afterAuth();
+      if (sessionResponse.ok) {
+        var sessionData = await sessionResponse.json();
+        rememberGoogleUser(sessionData.user);
+        afterAuth();
+      }
     } catch (error) {
       googleMessage(error.message || t('Không kết nối được máy chủ đăng nhập.'), true);
     }
@@ -199,21 +208,41 @@
   });
 
   /* ---------- vai trò ---------- */
+  function hasProfile(role) {
+    try {
+      var sub = localStorage.getItem('likeness-google-sub');
+      if (!sub) return false;
+      if (role === 'brand') {
+        var brandProfile = JSON.parse(localStorage.getItem('likeness-brand-profile:' + sub) || 'null');
+        return Boolean(brandProfile && brandProfile.name);
+      }
+      var creatorProfile = JSON.parse(localStorage.getItem('likeness-creator-profile:' + sub) || 'null');
+      return Boolean(creatorProfile && creatorProfile.name);
+    } catch (e) { return false; }
+  }
   function afterAuth() {
     var chosen = null;
-    try { chosen = localStorage.getItem('likeness-role-chosen'); } catch (e) {}
-    if (chosen) success(chosen, true); else show('role');
+    try {
+      var sub = localStorage.getItem('likeness-google-sub');
+      chosen = sub ? localStorage.getItem('likeness-role-chosen:' + sub) : null;
+      localStorage.setItem('likeness-role', chosen || '');
+    } catch (e) {}
+    if (chosen && hasProfile(chosen)) success(chosen, true); else if (chosen) success(chosen, false); else show('role');
   }
   $$('[data-role]').forEach(function (b) {
     b.addEventListener('click', function () {
       var r = b.getAttribute('data-role');
-      try { localStorage.setItem('likeness-role-chosen', r); localStorage.setItem('likeness-role', r); } catch (e) {}
+      try {
+        var sub = localStorage.getItem('likeness-google-sub');
+        if (sub) localStorage.setItem('likeness-role-chosen:' + sub, r);
+        localStorage.setItem('likeness-role', r);
+      } catch (e) {}
       success(r, false);
     });
   });
   function success(r, returning) {
-    var dest = next || (r === 'creator' ? (returning ? 'creator/index.html' : 'creator/onboarding.html') : 'brand/index.html');
-    var label = r === 'creator' ? (returning ? t('Tổng quan creator') : t('thiết lập hồ sơ creator')) : t('Tổng quan nhãn hàng');
+    var dest = next || (r === 'creator' ? (returning ? 'creator/index.html' : 'creator/onboarding.html') : (returning ? 'brand/index.html' : 'brand/onboarding.html'));
+    var label = r === 'creator' ? (returning ? t('Tổng quan creator') : t('thiết lập hồ sơ creator')) : (returning ? t('Tổng quan nhãn hàng') : t('thiết lập hồ sơ nhãn hàng'));
     $('[data-success-text]').textContent = t('Đang chuyển tới {dest}…', { dest: label });
     show('success');
     setTimeout(function () { location.href = L.url(dest); }, 1400);

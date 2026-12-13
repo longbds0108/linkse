@@ -43,7 +43,7 @@
     var groups = [
       { title: 'Công khai', items: [
         ['', 'index.html', 'Trang chủ', 'Mẫu gốc, giữ nguyên.', false],
-        ['B1', 'login.html', 'Đăng nhập và chọn vai trò', 'Email + mã 6 số (000000 = mã sai), Google, ví.', false],
+        ['B1', 'login.html', 'Đăng nhập và chọn vai trò', 'Google → Creator hoặc nhãn hàng → tạo hồ sơ.', false],
         ['B12', 'verify.html', 'Kiểm chứng quảng cáo', 'Tải file hoặc dán hash; thử các mẫu có sẵn.', false],
         ['B12', 'verify.html?hash=' + LD.sample.revoked, 'Kiểm chứng — giấy phép đã thu hồi', '', false],
         ['B13', 'c/index.html?h=mai-linh', 'Hồ sơ công khai của creator', 'Thử h=khong-co để xem trang không tìm thấy.', true],
@@ -59,6 +59,7 @@
         ['B7', 'creator/earnings.html', 'Thu nhập', '', true]
       ] },
       { title: 'Nhãn hàng', items: [
+        ['B2', 'brand/onboarding.html', 'Thiết lập hồ sơ nhãn hàng', 'Tên nhãn hàng, ngành và website.', false],
         ['B8', 'brand/index.html', 'Tổng quan và ví', '', true],
         ['B9', 'brand/creators.html', 'Tìm creator và gửi đề xuất', '', true],
         ['B10', 'brand/agents.html', 'Agent AI và API key', '', true],
