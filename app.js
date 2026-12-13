@@ -159,7 +159,13 @@
     (demo.withdrawals || []).forEach(function (w) { if (!LD.withdrawals.some(function (x) { return x.id === w.id; })) LD.withdrawals.unshift(w); });
     if (demo.terms) Object.assign(LD.creator(LD.me.creator), demo.terms);
     if (demo.brandFree != null) LD.brandWallet.free = demo.brandFree;
-    if (demo.profile) Object.assign(LD.creator(LD.me.creator), demo.profile);
+    var googleSub = null, accountProfile = null;
+    try {
+      googleSub = localStorage.getItem('likeness-google-sub');
+      if (googleSub) accountProfile = JSON.parse(localStorage.getItem('likeness-creator-profile:' + googleSub) || 'null');
+    } catch (e) {}
+    if (accountProfile) Object.assign(LD.creator(LD.me.creator), accountProfile);
+    else if (!googleSub && demo.profile) Object.assign(LD.creator(LD.me.creator), demo.profile);
   }
   function patch(kind, id, obj) {
     demo[kind] = demo[kind] || {};
@@ -241,8 +247,10 @@
     var pick = w.length > 1 ? [w[w.length - 2], w[w.length - 1]] : [w[0]];
     return pick.map(function (x) { return x.charAt(0); }).join('').toUpperCase();
   }
-  function ava(name, size, dark) {
-    return '<span class="ava' + (size ? ' ava--' + size : '') + (dark ? ' ava--dark' : '') + '" aria-hidden="true" translate="no">' + esc(initials(name)) + '</span>';
+  function ava(name, size, dark, photo) {
+    var cls = 'ava' + (size ? ' ava--' + size : '') + (dark ? ' ava--dark' : '');
+    if (photo) return '<span class="' + cls + ' ava--photo" aria-hidden="true" translate="no"><img src="' + esc(photo) + '" alt=""></span>';
+    return '<span class="' + cls + '" aria-hidden="true" translate="no">' + esc(initials(name)) + '</span>';
   }
   var LIC = { pending: 'Chờ duyệt', active: 'Đang hiệu lực', rejected: 'Bị từ chối', revoked: 'Đã thu hồi', expired: 'Hết hạn' };
   var ADS = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rendering: 'Đang render', done: 'Hoàn tất', rejected: 'Bị từ chối', cancelled: 'Đã hủy' };
@@ -371,7 +379,7 @@
         '<span>' + esc(n.label) + '</span>' + (c ? '<span class="count" aria-label="' + esc(t('{n} mục chờ', { n: c })) + '">' + c + '</span>' : '') + '</a></li>';
     }
     var who = role === 'creator'
-      ? { name: LD.creator(LD.me.creator).name, sub: '@' + LD.me.creator }
+      ? { name: LD.creator(LD.me.creator).name, sub: '@' + LD.me.creator, avatar: LD.creator(LD.me.creator).avatar }
       : { name: LD.brands[LD.me.brand].name, sub: LD.me.brandUser };
 
     var aside = document.createElement('aside');
@@ -380,7 +388,7 @@
     aside.innerHTML = brandLink() +
       '<p class="micro side-caption">' + esc(nav.caption) + '</p><nav aria-label="' + esc(nav.caption) + '"><ul class="side-list">' + nav.main.map(sideItem).join('') + '</ul></nav>' +
       '<p class="micro side-caption">Tài khoản</p><ul class="side-list">' + nav.account.map(sideItem).join('') + '</ul>' +
-      '<div class="side-foot"><div class="user-chip">' + ava(who.name, 'sm', role === 'brand') + '<div style="min-width:0"><strong translate="no">' + esc(who.name) + '</strong><small translate="no">' + esc(who.sub) + '</small></div></div>' +
+      '<div class="side-foot"><div class="user-chip">' + ava(who.name, 'sm', role === 'brand', who.avatar) + '<div style="min-width:0"><strong translate="no">' + esc(who.name) + '</strong><small translate="no">' + esc(who.sub) + '</small></div></div>' +
       '<a class="text-link" href="' + url('login.html') + '">' + icon('logout', ' style="width:15px;height:15px"') + '<span>Đăng xuất</span></a></div>';
 
     var balance = role === 'creator'

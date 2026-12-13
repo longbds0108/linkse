@@ -38,7 +38,7 @@
 
   function card(c) {
     return '<button class="panel creator-card" type="button" data-h="' + c.handle + '" aria-haspopup="dialog">' +
-      '<span class="cc-top">' + L.ava(c.name) + '<span class="li-main"><span class="cc-name" translate="no">' + esc(c.name) + '</span><span class="verified">' + L.icon('shield') + esc(t('Đã xác minh')) + ' · ' + esc(L.country(c.country)) + '</span></span></span>' +
+      '<span class="cc-top">' + L.ava(c.name, null, false, c.avatar) + '<span class="li-main"><span class="cc-name" translate="no">' + esc(c.name) + '</span><span class="verified">' + L.icon('shield') + esc(t('Đã xác minh')) + ' · ' + esc(L.country(c.country)) + '</span></span></span>' +
       '<span class="chips">' + c.categories.slice(0, 3).map(function (x) { return '<span class="chip chip--static">' + esc(L.catLabel(x)) + '</span>'; }).join('') + (c.categories.length > 3 ? '<span class="chip chip--static">+' + (c.categories.length - 3) + '</span>' : '') + '</span>' +
       '<span class="cc-meta"><span><strong>' + fmt.usdc(c.price) + '</strong><span>' + esc(t('USDC / render')) + '</span></span><span><strong>' + fmt.pct(c.approval) + '</strong><span>' + esc(t('Tỉ lệ duyệt')) + '</span></span><span><strong>' + esc(t('{h} giờ', { h: c.avgHours })) + '</strong><span>' + esc(t('Duyệt trung bình')) + '</span></span></span>' +
       '</button>';
@@ -77,7 +77,7 @@
     if (!c) return;
     current = c;
     L.html(sheetBody,
-      '<div class="dlg-head"><div class="row-flex" style="--gap:14px">' + L.ava(c.name, 'lg') + '<div><h2 class="dlg-title" id="cr-title" translate="no">' + esc(c.name) + '</h2><p class="verified">' + L.icon('shield') + esc(t('Đã xác minh danh tính')) + ' · ' + esc(L.country(c.country)) + '</p></div></div>' +
+      '<div class="dlg-head"><div class="row-flex" style="--gap:14px">' + L.ava(c.name, 'lg', false, c.avatar) + '<div><h2 class="dlg-title" id="cr-title" translate="no">' + esc(c.name) + '</h2><p class="verified">' + L.icon('shield') + esc(t('Đã xác minh danh tính')) + ' · ' + esc(L.country(c.country)) + '</p></div></div>' +
         '<button class="icon-btn icon-btn--sm" type="button" data-close aria-label="Đóng">' + L.icon('x') + '</button></div>' +
       '<p class="dlg-text">' + esc(t(c.bio)) + '</p>' +
       '<div class="stats sheet-stats">' +

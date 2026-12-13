@@ -22,7 +22,7 @@
       el.innerHTML =
         '<div class="rule-row" data-reveal><p class="micro">' + esc(t('Hồ sơ creator')) + '</p><p class="micro" translate="no">likeness/c/' + esc(cr.handle) + '</p></div>' +
         '<section class="profile-head" aria-labelledby="p-name">' +
-          L.ava(cr.name, 'xl') +
+          L.ava(cr.name, 'xl', false, cr.avatar) +
           '<div class="profile-id">' +
             '<h1 class="page-title" id="p-name" translate="no">' + esc(cr.name) + '</h1>' +
             '<p class="row-flex" style="--gap:14px"><span class="verified">' + L.icon('shield') + esc(t('Đã xác minh danh tính')) + '</span><span class="muted">' + esc(L.country(cr.country)) + '</span><span class="muted">' + esc(t('Tham gia từ {d}', { d: fmt.date(cr.since) })) + '</span></p>' +

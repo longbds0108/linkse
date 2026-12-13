@@ -45,7 +45,7 @@
       el.innerHTML = '<div class="table-wrap"><table class="table table--stack"><thead><tr><th>Creator</th><th>Giấy phép</th><th>Trạng thái</th><th class="r">Render</th><th class="r">Đang giữ</th><th class="r">Hết hạn</th></tr></thead><tbody>' +
         list.map(function (l) {
           var cr = LD.creator(l.creator);
-          return '<tr><td data-label="Creator" class="td-head"><span class="row-flex" style="--gap:10px">' + L.ava(cr.name, 'sm') + '<span class="cell-main" translate="no">' + esc(cr.name) + '</span></span></td>' +
+          return '<tr><td data-label="Creator" class="td-head"><span class="row-flex" style="--gap:10px">' + L.ava(cr.name, 'sm', false, cr.avatar) + '<span class="cell-main" translate="no">' + esc(cr.name) + '</span></span></td>' +
             '<td data-label="Giấy phép"><span class="cell-main" translate="no">' + esc(l.id) + '</span><br><span class="cell-sub">' + esc(t(l.purpose)) + '</span></td>' +
             '<td data-label="Trạng thái">' + L.licBadge(l) + (l.status === 'pending' && !LD.isOverdue(l) ? '<br><span class="cell-sub">' + esc(fmt.left(LD.dueAt(l))) + '</span>' : '') + '</td>' +
             '<td data-label="Render" class="r num">' + l.used + ' / ' + l.renders + '</td>' +

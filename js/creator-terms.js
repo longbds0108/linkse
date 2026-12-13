@@ -38,7 +38,7 @@
   function preview(v) {
     var box = $('[data-preview]');
     L.html(box,
-      '<div class="cc-top">' + L.ava(me.name) + '<div><p class="cc-name" translate="no">' + esc(me.name) + '</p><p class="verified">' + L.icon('shield') + esc(t('Đã xác minh')) + '</p></div></div>' +
+      '<div class="cc-top">' + L.ava(me.name, null, false, me.avatar) + '<div><p class="cc-name" translate="no">' + esc(me.name) + '</p><p class="verified">' + L.icon('shield') + esc(t('Đã xác minh')) + '</p></div></div>' +
       '<div class="chips">' + (v.categories.length ? v.categories.map(function (c) { return '<span class="chip chip--static">' + esc(L.catLabel(c)) + '</span>'; }).join('') : '<span class="hint">' + esc(t('Chưa chọn ngành hàng')) + '</span>') + '</div>' +
       '<dl class="kv">' +
         '<div><dt>' + esc(t('Giá mỗi lần render')) + '</dt><dd class="num">' + fmt.money(v.price || 0) + '</dd></div>' +

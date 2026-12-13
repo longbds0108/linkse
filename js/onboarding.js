@@ -44,7 +44,8 @@
   paintBio();
   function paintAvatar() {
     var el = $('[data-ava-preview]');
-    if (draft.avatar) { el.innerHTML = '<img src="' + draft.avatar + '" alt="">'; return; }
+    if (draft.avatar) { el.classList.add('ava--photo'); el.innerHTML = '<img src="' + draft.avatar + '" alt="">'; return; }
+    el.classList.remove('ava--photo');
     el.textContent = name.value.trim() ? L.initials(name.value) : '?';
   }
   $('#avatar').addEventListener('change', function () {
@@ -221,10 +222,10 @@
     setTimeout(function () {
       var tv = termsApi.get();
       var me = LD.creator(LD.me.creator);
-      L.setDemo('profile', { name: name.value.trim(), bio: bio.value.trim(), country: country.value });
+      L.setDemo('profile', { name: name.value.trim(), bio: bio.value.trim(), country: country.value, avatar: draft.avatar || '' });
       try {
         var googleSub = localStorage.getItem('likeness-google-sub');
-        if (googleSub) localStorage.setItem('likeness-creator-profile:' + googleSub, JSON.stringify({ name: name.value.trim(), bio: bio.value.trim(), country: country.value }));
+        if (googleSub) localStorage.setItem('likeness-creator-profile:' + googleSub, JSON.stringify({ name: name.value.trim(), bio: bio.value.trim(), country: country.value, avatar: draft.avatar || '' }));
       } catch (e) {}
       L.setDemo('terms', Object.assign({}, tv, { termsVersion: me.termsVersion }));
       try { localStorage.removeItem(KEY); } catch (e) {}

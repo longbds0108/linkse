@@ -37,7 +37,7 @@
       '<header class="verify-head">' + mark + '<div><h2 class="page-title verify-res-title">' + esc(title) + '</h2><p class="page-lede">' + esc(lede) + '</p></div></header>' +
       (bad ? '<div class="banner banner--warn"><span class="banner-ico">' + L.icon('alert') + '</span><div><strong>' + esc(t('Cảnh báo')) + '</strong>' + esc(t('Nếu bạn thấy quảng cáo này đang chạy, hãy báo cho chúng tôi.')) + '</div><button class="btn btn-soft btn--plain btn-sm" type="button" data-open="report-dlg">' + esc(t('Báo cáo')) + '</button></div>' : '') +
       '<div class="grid grid-2 verify-grid">' +
-      '<div class="well"><p class="micro">' + esc(t('Creator')) + '</p><a class="row-flex verify-who" href="' + L.url('c/index.html?h=' + cr.handle) + '">' + L.ava(cr.name, 'lg') + '<span><span class="li-title" translate="no">' + esc(cr.name) + '</span><span class="verified">' + L.icon('shield') + esc(t('Đã xác minh danh tính')) + '</span></span></a></div>' +
+      '<div class="well"><p class="micro">' + esc(t('Creator')) + '</p><a class="row-flex verify-who" href="' + L.url('c/index.html?h=' + cr.handle) + '">' + L.ava(cr.name, 'lg', false, cr.avatar) + '<span><span class="li-title" translate="no">' + esc(cr.name) + '</span><span class="verified">' + L.icon('shield') + esc(t('Đã xác minh danh tính')) + '</span></span></a></div>' +
       '<div class="well"><p class="micro">' + esc(t('Nhãn hàng')) + '</p><div class="row-flex verify-who">' + L.ava(br.name, 'lg', true) + '<span><span class="li-title" translate="no">' + esc(br.name) + '</span><span class="verified">' + L.icon('shield') + esc(t('Doanh nghiệp đã xác minh')) + '</span></span></div></div>' +
       '</div>' +
       '<dl class="kv">' +

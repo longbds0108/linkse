@@ -15,7 +15,7 @@
   var pf = $('#profile-form');
   function paintProfile() {
     L.html(pf, isCreator ?
-      '<div class="ob-avatar">' + L.ava(me.name, 'xl') + '<div class="stack" style="--gap:6px"><p class="li-title" translate="no">' + esc(me.name) + '</p><p class="hint">@' + esc(me.handle) + '</p></div></div>' +
+      '<div class="ob-avatar">' + L.ava(me.name, 'xl', false, me.avatar) + '<div class="stack" style="--gap:6px"><p class="li-title" translate="no">' + esc(me.name) + '</p><p class="hint">@' + esc(me.handle) + '</p></div></div>' +
       '<div class="grid grid-2" style="gap:22px">' +
         '<div class="fld"><label for="s-name">Tên hiển thị</label><input class="input" id="s-name" value="' + esc(me.name) + '" maxlength="40"><p class="err" id="s-name-err"></p></div>' +
         '<div class="fld"><label for="s-email">Email</label><input class="input" id="s-email" type="email" value="' + esc(LD.me.email) + '"><p class="err" id="s-email-err"></p></div>' +
