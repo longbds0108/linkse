@@ -112,12 +112,12 @@
 
   /* ---------- bước 3: ảnh ---------- */
   var grid = $('[data-photo-grid]');
-  var MIN = 10, MAX = 20;
+  var MIN = 1, MAX = 3;
   function validCount() { return photos.filter(function (p) { return p.q !== 'small'; }).length; }
   var Q = { good: 'Tốt', ok: 'Tạm được', small: 'Quá nhỏ' };
   function paintPhotos() {
     var n = validCount();
-    $('#photo-count').textContent = t('{n} ảnh hợp lệ · cần {min}–{max}', { n: n, min: MIN, max: MAX });
+    $('#photo-count').textContent = t('{n}/{max} ảnh hợp lệ', { n: n, max: MAX });
     var bar = $('[data-photo-progress]');
     bar.setAttribute('aria-valuenow', Math.min(n, MIN));
     bar.firstElementChild.style.setProperty('--v', Math.min(1, n / MIN).toFixed(3));
@@ -161,11 +161,11 @@
   $('#photos').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
   $('[data-sample-photos]').addEventListener('click', function () {
     var room = MAX - photos.length;
-    for (var i = 0; i < Math.min(12, room); i++) {
+    for (var i = 0; i < Math.min(MAX, room); i++) {
       var tilt = [-14, -7, 0, 7, 14][i % 5];
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><radialGradient id="g" cx=".4" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfd2d8"/></radialGradient></defs><rect width="200" height="200" fill="#e6e7ea"/>' +
         '<g transform="rotate(' + tilt + ' 100 110)"><path d="M30 200c6-50 34-74 70-74s64 24 70 74z" fill="#d3d5db"/><ellipse cx="100" cy="88" rx="38" ry="46" fill="url(#g)"/><path d="M62 86c-2-40 22-60 44-58 28 2 40 26 32 60-6-22-22-34-40-36-18 0-32 12-36 34z" fill="#9fa3ad"/></g></svg>';
-      photos.push({ id: 's' + Date.now() + i, url: 'data:image/svg+xml,' + encodeURIComponent(svg), q: i === 11 ? 'ok' : 'good', name: 'mau-' + (i + 1) });
+      photos.push({ id: 's' + Date.now() + i, url: 'data:image/svg+xml,' + encodeURIComponent(svg), q: 'good', name: 'mau-' + (i + 1) });
     }
     paintPhotos();
   });
@@ -173,7 +173,7 @@
   function validate3() {
     var n = validCount();
     if (n >= MIN) return true;
-    $('#photo-err').textContent = t('Cần thêm {k} ảnh hợp lệ nữa (tối thiểu {min}).', { k: MIN - n, min: MIN });
+    $('#photo-err').textContent = t('Tải lên ít nhất 1 ảnh hợp lệ để tiếp tục.');
     return false;
   }
 

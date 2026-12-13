@@ -33,7 +33,7 @@ Nhãn hàng nạp USDC thẳng từ ví vào `LicenseEscrow`; mọi hành độn
 
 Mọi khoản tiền đi qua escrow trên Arc, và không có gì được render hay trả tiền khi creator chưa bấm duyệt.
 
-1. **Creator đăng ký:** đăng nhập (email hoặc ví), xác minh danh tính (KYC + selfie liveness), tải 10–20 ảnh tham chiếu. Ảnh lưu mã hóa off-chain; chỉ hash của bộ ảnh được ghi on-chain.
+1. **Creator đăng ký:** đăng nhập (email hoặc ví), xác minh danh tính (KYC + selfie liveness), tải 1–3 ảnh tham chiếu (ít nhất 1 ảnh hợp lệ là bắt buộc). Ảnh lưu mã hóa off-chain; chỉ hash của bộ ảnh được ghi on-chain.
 2. **Creator đặt điều khoản:** giá mỗi lần render (USDC), ngành hàng được phép, số lần render tối đa, thời hạn giấy phép tối đa, kênh phát (social, web, OOH). Điều khoản ghi vào contract `TermsRegistry`.
 3. **Nhãn hàng nạp tiền:** nạp USDC vào `LicenseEscrow`, tạo ví agent và đặt hạn mức chi tiêu (qua Arc Portal hoặc trong contract).
 4. **Agent xin giấy phép:** agent gửi đề xuất giấy phép (thời hạn, số render, mục đích). Hệ thống kiểm tra điều khoản và danh sách cấm (chính trị, người lớn, trẻ vị thành niên, mạo danh, lừa đảo).

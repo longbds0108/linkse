@@ -77,7 +77,7 @@ Thiết kế trang đăng nhập.
 Thiết kế luồng onboarding 4 bước với thanh tiến trình:
 1. Thông tin: tên hiển thị, handle (likeness/c/[handle]), quốc gia, mô tả ngắn, ảnh đại diện.
 2. Xác minh danh tính: giải thích ngắn vì sao cần (chống mạo danh), nút bắt đầu xác minh (mở dịch vụ KYC bên ngoài), các trạng thái Đang xác minh / Thành công / Cần làm lại. Ghi rõ: phải từ 18 tuổi.
-3. Ảnh tham chiếu: kéo-thả 10–20 ảnh, lưới xem trước, hướng dẫn chụp (đủ sáng, nhiều góc, không đeo kính râm, không có người khác), chỉ báo chất lượng từng ảnh, đếm số ảnh hợp lệ. Ghi chú quyền riêng tư: ảnh được mã hóa, không công khai, không đưa lên blockchain.
+3. Ảnh tham chiếu: kéo-thả 1–3 ảnh; bắt buộc ít nhất 1 ảnh hợp lệ để tiếp tục. Có lưới xem trước, hướng dẫn chụp (đủ sáng, nhiều góc, không đeo kính râm, không có người khác), chỉ báo chất lượng từng ảnh, đếm số ảnh hợp lệ. Ghi chú quyền riêng tư: ảnh được mã hóa, không công khai, không đưa lên blockchain.
 4. Đặt điều khoản lần đầu: dùng lại form của trang Điều khoản (B4) dạng rút gọn, có giá trị gợi ý.
 Kết thúc: màn hình chúc mừng, hồ sơ đã sẵn sàng nhận đề xuất, nút tới Tổng quan.
 Cho phép lưu nháp và quay lại bước trước.
