@@ -107,12 +107,78 @@
   }
   resend.addEventListener('click', function () { L.toast('Đã gửi mã mới tới {email}', { vars: { email: email } }); startResend(); });
 
-  /* ---------- Google & ví ---------- */
-  $('#google-btn').addEventListener('click', function () {
-    var b = this;
-    L.btnLoading(b, true);
-    setTimeout(function () { L.btnLoading(b, false); afterAuth(); }, 900);
-  });
+  /* ---------- Google Identity Services ---------- */
+  var googleStatus = $('#google-status');
+  function googleMessage(message, isError) {
+    googleStatus.textContent = message || '';
+    googleStatus.classList.toggle('is-error', Boolean(isError));
+  }
+  window.handleGoogleCredential = async function (response) {
+    if (!response || !response.credential) {
+      googleMessage(t('Google không trả về thông tin đăng nhập. Vui lòng thử lại.'), true);
+      return;
+    }
+    googleMessage(t('Đang xác thực tài khoản Google…'));
+    try {
+      var result = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ credential: response.credential })
+      });
+      var data = await result.json();
+      if (!result.ok) throw new Error(data.error || t('Đăng nhập Google không thành công.'));
+      googleMessage('');
+      afterAuth();
+    } catch (error) {
+      googleMessage(error.message || t('Không kết nối được máy chủ đăng nhập.'), true);
+    }
+  };
+
+  function loadGoogleScript() {
+    return new Promise(function (resolve, reject) {
+      if (window.google && window.google.accounts && window.google.accounts.id) return resolve();
+      var script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.onload = resolve;
+      script.onerror = function () { reject(new Error(t('Không tải được dịch vụ đăng nhập Google.'))); };
+      document.head.appendChild(script);
+    });
+  }
+
+  async function initGoogleSignIn() {
+    try {
+      var configResponse = await fetch('/api/config', { credentials: 'same-origin' });
+      var config = await configResponse.json();
+      if (!configResponse.ok || !config.googleClientId) {
+        googleMessage(t('Chưa có Google Client ID. Hãy cấu hình GOOGLE_CLIENT_ID trong .env.'), true);
+        return;
+      }
+      await loadGoogleScript();
+      window.google.accounts.id.initialize({
+        client_id: config.googleClientId,
+        callback: window.handleGoogleCredential,
+        auto_select: false,
+        ux_mode: 'popup'
+      });
+      window.google.accounts.id.renderButton($('#google-signin'), {
+        type: 'standard',
+        theme: 'outline',
+        size: 'large',
+        shape: 'pill',
+        text: 'continue_with',
+        logo_alignment: 'left',
+        width: Math.min(420, Math.max(240, $('#google-signin').clientWidth))
+      });
+      var sessionResponse = await fetch('/api/auth/me', { credentials: 'same-origin' });
+      if (sessionResponse.ok) afterAuth();
+    } catch (error) {
+      googleMessage(error.message || t('Không kết nối được máy chủ đăng nhập.'), true);
+    }
+  }
+  initGoogleSignIn();
   $$('[data-wallet]').forEach(function (b) {
     b.addEventListener('click', function () {
       var name = b.getAttribute('data-wallet');

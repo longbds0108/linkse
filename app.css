@@ -1178,7 +1178,9 @@ button.text-link:disabled { color: var(--text-muted); cursor: default; }
 }
 .login-title { margin-top: 12px; max-width: 16ch; }
 .login-form { margin-top: 26px; }
-.login-card #google-btn { margin-top: 6px; }
+.login-form[hidden], .login-card [hidden] { display: none !important; }
+.google-signin-mount { display: flex; justify-content: center; min-height: 44px; margin-top: 22px; }
+.google-signin-mount iframe { max-width: 100%; }
 .login-alt { display: flex; justify-content: center; margin-top: 8px; }
 .login-alt .muted { font-weight: 400; }
 .login-note {
