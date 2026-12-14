@@ -11,6 +11,11 @@ const { OAuth2Client } = require('google-auth-library');
 const app = express();
 const port = Number(process.env.PORT || 8000);
 const googleClientId = process.env.GOOGLE_CLIENT_ID || '';
+const circleAppId = process.env.CIRCLE_APP_ID || '';
+const circleApiKey = process.env.CIRCLE_API_KEY || '';
+const circleApiBaseUrl = (process.env.CIRCLE_API_BASE_URL || 'https://api.circle.com').replace(/\/$/, '');
+const circleBlockchain = process.env.CIRCLE_BLOCKCHAIN || 'ARC-TESTNET';
+const circleAccountType = process.env.CIRCLE_ACCOUNT_TYPE || 'SCA';
 const isProduction = process.env.NODE_ENV === 'production';
 const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const googleClient = googleClientId ? new OAuth2Client(googleClientId) : null;
@@ -39,7 +44,99 @@ app.use(session({
 }));
 
 app.get('/api/config', (_req, res) => {
-  res.json({ googleClientId });
+  res.json({ googleClientId, circleAppId, circleEnabled: Boolean(circleAppId && circleApiKey) });
+});
+
+function circleReady(res) {
+  if (circleApiKey && circleAppId) return true;
+  res.status(503).json({ error: 'Circle Wallets is not configured on this server.' });
+  return false;
+}
+
+function requireSignedIn(req, res) {
+  if (req.session.user) return true;
+  res.status(401).json({ error: 'Sign in with Google before creating a Circle wallet.' });
+  return false;
+}
+
+async function circleRequest(endpoint, options) {
+  const response = await fetch(circleApiBaseUrl + endpoint, {
+    ...options,
+    headers: {
+      Authorization: 'Bearer ' + circleApiKey,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...(options && options.headers ? options.headers : {})
+    }
+  });
+  const body = await response.json().catch(() => ({}));
+  return { response, body };
+}
+
+function sendCircleError(res, response, body) {
+  return res.status(response.status).json({
+    error: body.message || body.error || 'Circle wallet request failed.',
+    code: body.code
+  });
+}
+
+app.post('/api/circle/device-token', async (req, res) => {
+  if (!requireSignedIn(req, res) || !circleReady(res)) return;
+  const deviceId = req.body && req.body.deviceId;
+  if (typeof deviceId !== 'string' || !deviceId || deviceId.length > 512) {
+    return res.status(400).json({ error: 'A valid Circle device ID is required.' });
+  }
+  try {
+    const { response, body } = await circleRequest('/v1/w3s/users/social/token', {
+      method: 'POST',
+      body: JSON.stringify({ idempotencyKey: crypto.randomUUID(), deviceId })
+    });
+    if (!response.ok) return sendCircleError(res, response, body);
+    return res.json(body.data || {});
+  } catch (_error) {
+    return res.status(502).json({ error: 'Could not reach Circle Wallets.' });
+  }
+});
+
+app.post('/api/circle/initialize', async (req, res) => {
+  if (!requireSignedIn(req, res) || !circleReady(res)) return;
+  const userToken = req.body && req.body.userToken;
+  if (typeof userToken !== 'string' || !userToken || userToken.length > 8192) {
+    return res.status(400).json({ error: 'A valid Circle user token is required.' });
+  }
+  try {
+    const { response, body } = await circleRequest('/v1/w3s/user/initialize', {
+      method: 'POST',
+      headers: { 'X-User-Token': userToken },
+      body: JSON.stringify({
+        idempotencyKey: crypto.randomUUID(),
+        accountType: circleAccountType,
+        blockchains: [circleBlockchain]
+      })
+    });
+    if (!response.ok) return sendCircleError(res, response, body);
+    return res.json(body.data || {});
+  } catch (_error) {
+    return res.status(502).json({ error: 'Could not reach Circle Wallets.' });
+  }
+});
+
+app.post('/api/circle/wallets', async (req, res) => {
+  if (!requireSignedIn(req, res) || !circleReady(res)) return;
+  const userToken = req.body && req.body.userToken;
+  if (typeof userToken !== 'string' || !userToken || userToken.length > 8192) {
+    return res.status(400).json({ error: 'A valid Circle user token is required.' });
+  }
+  try {
+    const { response, body } = await circleRequest('/v1/w3s/wallets', {
+      method: 'GET',
+      headers: { 'X-User-Token': userToken }
+    });
+    if (!response.ok) return sendCircleError(res, response, body);
+    return res.json(body.data || {});
+  } catch (_error) {
+    return res.status(502).json({ error: 'Could not reach Circle Wallets.' });
+  }
 });
 
 app.post('/api/auth/google', async (req, res) => {

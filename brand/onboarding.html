@@ -23,6 +23,11 @@
           <h1 class="page-title" style="margin-top:12px">Giới thiệu nhãn hàng của bạn.</h1>
           <p class="page-lede" style="margin-top:12px">Tạo hồ sơ trước khi vào trang quản lý chiến dịch. Thông tin pháp lý và xác minh doanh nghiệp có thể bổ sung ở bước sau.</p>
         </div>
+        <div class="well" aria-live="polite">
+          <p class="micro">Ví Circle · Arc Testnet</p>
+          <p class="hint" data-circle-wallet-status>Ví Circle sẽ được tạo và gắn với tài khoản Google của nhãn hàng khi bạn lưu hồ sơ.</p>
+          <p class="err" data-circle-wallet-error role="alert"></p>
+        </div>
         <div class="fld">
           <label for="brand-name">Tên nhãn hàng hoặc doanh nghiệp</label>
           <input class="input" id="brand-name" name="name" autocomplete="organization" placeholder="Ví dụ: Lumi Skincare" required minlength="2" aria-describedby="brand-name-error">
@@ -59,6 +64,8 @@
   <script src="../data.js"></script>
   <script src="../i18n-app.js"></script>
   <script src="../app.js"></script>
+  <script src="../js/circle-wallet-sdk.bundle.js"></script>
+  <script src="../js/circle-wallet-flow.js"></script>
   <script src="../js/brand-onboarding.js"></script>
 </body>
 </html>

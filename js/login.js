@@ -111,7 +111,10 @@
   var googleStatus = $('#google-status');
   function rememberGoogleUser(user) {
     if (!user || !user.googleSub) return;
-    try { localStorage.setItem('likeness-google-sub', user.googleSub); } catch (e) {}
+    try {
+      localStorage.setItem('likeness-google-sub', user.googleSub);
+      if (user.email) sessionStorage.setItem('likeness-google-email', user.email);
+    } catch (e) {}
   }
   function googleMessage(message, isError) {
     googleStatus.textContent = message || '';
@@ -214,7 +217,7 @@
       if (!sub) return false;
       if (role === 'brand') {
         var brandProfile = JSON.parse(localStorage.getItem('likeness-brand-profile:' + sub) || 'null');
-        return Boolean(brandProfile && brandProfile.name);
+        return Boolean(brandProfile && brandProfile.name && brandProfile.circleWallet && brandProfile.circleWallet.address);
       }
       var creatorProfile = JSON.parse(localStorage.getItem('likeness-creator-profile:' + sub) || 'null');
       return Boolean(creatorProfile && creatorProfile.name);

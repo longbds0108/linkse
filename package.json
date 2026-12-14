@@ -4,13 +4,19 @@
   "private": true,
   "description": "Likeness web prototype with Google authentication",
   "scripts": {
+    "build:circle-sdk": "node scripts/build-circle-sdk.js",
+    "prestart": "npm run build:circle-sdk",
     "start": "node server.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "@esbuild-plugins/node-globals-polyfill": "^0.2.3",
+    "@esbuild-plugins/node-modules-polyfill": "^0.2.2",
+    "@circle-fin/w3s-pw-web-sdk": "^1.1.11",
     "dotenv": "^16.4.7",
+    "esbuild": "^0.28.2",
     "express": "^4.21.2",
     "express-session": "^1.18.1",
     "google-auth-library": "^9.15.1"
