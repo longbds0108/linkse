@@ -318,6 +318,28 @@
   var body = document.body;
   var shell = body.getAttribute('data-shell');
   var pageId = body.getAttribute('data-page');
+  var bootstrap = window.LIKENESS_BOOTSTRAP || {};
+  if (bootstrap.databaseEnabled) {
+    var requiresAccount = shell === 'creator' || shell === 'brand' || shell === 'settings' || (shell === 'flow' && (pageId === 'onboarding' || pageId === 'brand-onboarding'));
+    if (requiresAccount) {
+      var nextPath = location.pathname.replace(/^\/+/, '') + location.search + location.hash;
+      var accountRole = bootstrap.role;
+      var requiredRole = shell === 'creator' || shell === 'brand' ? shell : pageId === 'onboarding' ? 'creator' : pageId === 'brand-onboarding' ? 'brand' : accountRole;
+      var accountProfile = accountRole === 'creator' ? bootstrap.creatorProfile : accountRole === 'brand' ? bootstrap.brandProfile : null;
+      var destination = '';
+      if (!bootstrap.authenticated || !accountRole) {
+        destination = 'login.html?next=' + encodeURIComponent(nextPath);
+      } else if (requiredRole && accountRole !== requiredRole) {
+        destination = accountProfile ? accountRole + '/index.html' : accountRole + '/onboarding.html';
+      } else if (requiredRole && !accountProfile && pageId !== 'onboarding' && pageId !== 'brand-onboarding') {
+        destination = requiredRole + '/onboarding.html';
+      }
+      if (destination) {
+        location.replace(BASE + destination);
+        return;
+      }
+    }
+  }
   var role = shell === 'creator' || shell === 'brand' ? shell : (function () {
     var q = params.get('role');
     if (q === 'creator' || q === 'brand') return q;
