@@ -12,9 +12,10 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@circle-fin/user-controlled-wallets": "^10.8.1",
+    "@circle-fin/w3s-pw-web-sdk": "^1.1.11",
     "@esbuild-plugins/node-globals-polyfill": "^0.2.3",
     "@esbuild-plugins/node-modules-polyfill": "^0.2.2",
-    "@circle-fin/w3s-pw-web-sdk": "^1.1.11",
     "dotenv": "^16.4.7",
     "esbuild": "^0.28.2",
     "express": "^4.21.2",

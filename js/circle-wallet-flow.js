@@ -14,6 +14,15 @@
     try { return parse(sessionStorage.getItem(FLOW_KEY)); } catch (_error) { return null; }
   }
   function walletKey(sub) { return WALLET_PREFIX + sub; }
+  function proposalKey(sub) { return 'likeness-brand-proposals:' + sub; }
+  function updateProposal(sub, id, changes) {
+    try {
+      var proposals = parse(localStorage.getItem(proposalKey(sub))) || [];
+      var proposal = proposals.find(function (item) { return item.id === id; });
+      if (proposal) Object.assign(proposal, changes);
+      localStorage.setItem(proposalKey(sub), JSON.stringify(proposals));
+    } catch (_error) {}
+  }
   function getWallet(sub) {
     try { return parse(localStorage.getItem(walletKey(sub))); } catch (_error) { return null; }
   }
@@ -48,6 +57,13 @@
   function fail(error) {
     try {
       var flow = readFlow();
+      if (flow && flow.intent === 'transfer' && flow.googleSub && flow.proposal) {
+        updateProposal(flow.googleSub, flow.proposal.id, { status: 'failed', error: error && error.message ? error.message : 'Circle did not complete the transaction.' });
+        sessionStorage.removeItem(FLOW_KEY);
+        sessionStorage.setItem('likeness-circle-transfer-error', error && error.message ? error.message : 'Không hoàn tất giao dịch Circle.');
+        if (location.pathname === '/' || location.pathname.endsWith('/index.html')) location.replace('/brand/agents.html?circleTx=error');
+        return;
+      }
       if (flow && flow.googleSub && flow.draft) {
         localStorage.setItem('likeness-brand-onboarding-draft:' + flow.googleSub, JSON.stringify(flow.draft));
       }
@@ -97,6 +113,29 @@
         throw new Error('Hãy chọn cùng tài khoản Google đã dùng để đăng nhập Likeness.');
       }
       sdk.setAuthentication({ userToken: result.userToken, encryptionKey: result.encryptionKey });
+      if (flow.intent === 'transfer') {
+        var challenge = await post('/api/circle/transfer-challenge', {
+          userToken: result.userToken,
+          walletId: flow.wallet && flow.wallet.id,
+          destinationAddress: flow.proposal.destinationAddress,
+          amount: String(flow.proposal.amount)
+        });
+        if (!challenge.challengeId) throw new Error('Circle did not return a transaction approval challenge.');
+        await new Promise(function (resolve, reject) {
+          sdk.execute(challenge.challengeId, function (executeError, executeResult) {
+            if (executeError) { reject(new Error(executeError.message || 'Giao dịch chưa được xác nhận trong Circle.')); return; }
+            updateProposal(flow.googleSub, flow.proposal.id, {
+              status: 'submitted',
+              txHash: executeResult && executeResult.data && executeResult.data.txHash || '',
+              submittedAt: Date.now()
+            });
+            resolve();
+          });
+        });
+        sessionStorage.removeItem(FLOW_KEY);
+        location.replace('/brand/agents.html?circleTx=success');
+        return;
+      }
       var initialized;
       try {
         initialized = await post('/api/circle/initialize', { userToken: result.userToken });
@@ -130,8 +169,8 @@
       fail(finishError);
     }
   }
-  async function start(draft, googleSub) {
-    if (!googleSub) throw new Error('Hãy đăng nhập Google trước khi tạo ví.');
+  async function begin(flow) {
+    if (!flow.googleSub) throw new Error('Hãy đăng nhập Google trước khi kết nối Circle.');
     var config = await getConfig();
     var current = readFlow();
     sdk = circleSdk(config, current, finishLogin);
@@ -139,16 +178,21 @@
     var deviceId = await sdk.getDeviceId();
     var token = await post('/api/circle/device-token', { deviceId: deviceId });
     if (!token.deviceToken || !token.deviceEncryptionKey) throw new Error('Circle không cấp device token.');
-    var flow = {
-      googleSub: googleSub,
-      draft: draft,
-      deviceId: deviceId,
-      deviceToken: token.deviceToken,
-      deviceEncryptionKey: token.deviceEncryptionKey
-    };
+    flow.deviceId = deviceId;
+    flow.deviceToken = token.deviceToken;
+    flow.deviceEncryptionKey = token.deviceEncryptionKey;
     sessionStorage.setItem(FLOW_KEY, JSON.stringify(flow));
     sdk = circleSdk(config, flow, finishLogin);
     await sdk.performLogin('Google');
+  }
+  async function start(draft, googleSub) {
+    return begin({ intent: 'create-wallet', googleSub: googleSub, draft: draft });
+  }
+  async function approveTransfer(proposal, googleSub) {
+    var wallet = getWallet(googleSub);
+    if (!wallet || !wallet.id) throw new Error('Chưa tìm thấy ví Circle của brand này.');
+    if (!proposal || !proposal.id || !proposal.destinationAddress || !proposal.amount) throw new Error('Đề xuất giao dịch chưa đầy đủ.');
+    return begin({ intent: 'transfer', googleSub: googleSub, proposal: proposal, wallet: wallet });
   }
   async function resume() {
     var flow = readFlow();
@@ -167,11 +211,20 @@
       return message || '';
     } catch (_error) { return ''; }
   }
+  function consumeTransferError() {
+    try {
+      var message = sessionStorage.getItem('likeness-circle-transfer-error');
+      sessionStorage.removeItem('likeness-circle-transfer-error');
+      return message || '';
+    } catch (_error) { return ''; }
+  }
 
   window.LikenessCircleWallet = {
     start: start,
+    approveTransfer: approveTransfer,
     getWallet: getWallet,
     consumeError: consumeError,
+    consumeTransferError: consumeTransferError,
     getWalletKey: walletKey
   };
 

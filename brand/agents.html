@@ -29,6 +29,15 @@
         </div>
       </header>
 
+      <section class="panel" style="margin-bottom:clamp(16px,1.8vw,28px)" aria-labelledby="proposal-title">
+        <div class="panel-head">
+          <div><h2 class="panel-title" id="proposal-title">Đề xuất giao dịch của agent</h2><p class="hint" style="margin-top:6px">Brand xem số tiền và địa chỉ nhận trước khi ký bằng Circle.</p></div>
+          <button class="btn btn-soft btn--plain btn-sm" type="button" data-proposal-create><span>Tạo đề xuất thử</span></button>
+        </div>
+        <div class="banner banner--warn" style="margin-bottom:14px"><span class="banner-ico">!</span><div><strong>Arc Testnet</strong>Đề xuất thử chuyển USDC trực tiếp tới địa chỉ hiển thị. Luồng này chưa dùng hợp đồng escrow.</div></div>
+        <div id="agent-proposals"></div>
+      </section>
+
       <div class="grid grid-main">
         <section class="panel" aria-labelledby="list-title">
           <div class="panel-head"><h2 class="panel-title" id="list-title">Agent của bạn</h2><span class="micro" data-agent-count></span></div>
@@ -77,6 +86,24 @@
     </form>
   </dialog>
 
+  <!-- Đề xuất giao dịch testnet do agent tạo -->
+  <dialog class="dlg" id="proposal-create-dlg" aria-labelledby="proposal-create-title">
+    <form class="dlg-body" id="proposal-create-form" novalidate>
+      <div class="dlg-head"><h2 class="dlg-title" id="proposal-create-title">Agent đề xuất giao dịch</h2><button class="icon-btn icon-btn--sm" type="button" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button></div>
+      <div class="fld"><label for="proposal-agent">Agent</label><select class="select" id="proposal-agent" required></select><p class="err" data-proposal-agent-error></p></div>
+      <div class="fld"><label for="proposal-purpose">Mục đích giao dịch</label><input class="input" id="proposal-purpose" maxlength="100" placeholder="Ví dụ: phí cấp phép creator" required><p class="err" data-proposal-purpose-error></p></div>
+      <div class="fld"><label for="proposal-amount">Số USDC đề xuất</label><div class="affix"><input class="input num" id="proposal-amount" type="number" min="0.01" max="10000" step="0.01" value="1" required><span>USDC</span></div><p class="err" data-proposal-amount-error></p></div>
+      <div class="fld"><label for="proposal-destination">Địa chỉ nhận trên Arc Testnet</label><input class="input" id="proposal-destination" autocomplete="off" spellcheck="false" placeholder="0x…" required><p class="err" data-proposal-destination-error></p></div>
+      <p class="hint">Đây là đề xuất test để chạy luồng ký Circle. Hãy dùng địa chỉ ví testnet mà bạn kiểm soát.</p>
+      <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit"><span class="btn-label">Tạo đề xuất</span><span class="btn-spinner" aria-hidden="true"></span></button></div>
+    </form>
+  </dialog>
+
+  <!-- Brand review -->
+  <dialog class="dlg" id="proposal-review-dlg" aria-labelledby="proposal-review-title">
+    <div class="dlg-body" data-proposal-review></div>
+  </dialog>
+
   <!-- API key: chỉ hiện một lần -->
   <dialog class="dlg" id="key-dlg" aria-labelledby="key-title" data-sticky>
     <div class="dlg-body">
@@ -96,6 +123,8 @@
   <script src="../data.js"></script>
   <script src="../i18n-app.js"></script>
   <script src="../app.js"></script>
+  <script src="../js/circle-wallet-sdk.bundle.js"></script>
+  <script src="../js/circle-wallet-flow.js"></script>
   <script src="../js/brand-agents.js"></script>
 </body>
 </html>

@@ -33,6 +33,151 @@
     }
     L.html(listEl, '<ul class="list agent-list">' + LD.agents.map(row).join('') + '</ul>');
   }
+
+  /* ---------- đề xuất giao dịch cần brand ký ---------- */
+  var googleSub = '';
+  try { googleSub = localStorage.getItem('likeness-google-sub') || ''; } catch (_error) {}
+  var proposalKey = googleSub ? 'likeness-brand-proposals:' + googleSub : 'likeness-brand-proposals-demo';
+  var proposalList = $('#agent-proposals');
+  var createProposalDialog = $('#proposal-create-dlg');
+  var createProposalForm = $('#proposal-create-form');
+  var reviewDialog = $('#proposal-review-dlg');
+  var reviewBody = $('[data-proposal-review]');
+
+  function readProposals() {
+    try {
+      var items = JSON.parse(localStorage.getItem(proposalKey) || '[]');
+      return Array.isArray(items) ? items : [];
+    } catch (_error) { return []; }
+  }
+  function writeProposals(items) {
+    localStorage.setItem(proposalKey, JSON.stringify(items));
+  }
+  function proposalStatus(p) {
+    if (p.status === 'submitted') return 'Đã gửi Circle · chờ xác nhận trên Arc';
+    if (p.status === 'failed') return 'Chưa hoàn tất';
+    return 'Chờ brand xác nhận';
+  }
+  function paintProposals() {
+    var proposals = readProposals();
+    if (!proposals.length) {
+      L.html(proposalList, L.emptyState({ icon: 'agent', title: 'Chưa có đề xuất giao dịch', text: 'Tạo đề xuất thử để xem brand kiểm tra chi tiết và xác nhận giao dịch bằng Circle.' }));
+      return;
+    }
+    L.html(proposalList, '<ul class="list list--plain">' + proposals.slice().reverse().map(function (p) {
+      var action = p.status === 'pending' || p.status === 'failed'
+        ? '<button class="btn btn-soft btn--plain btn-sm" type="button" data-review-proposal="' + esc(p.id) + '">Xem đề xuất</button>'
+        : '';
+      var hash = p.txHash ? '<p class="li-sub" style="overflow-wrap:anywhere" translate="no">Tx: ' + esc(p.txHash) + '</p>' : '';
+      var error = p.error ? '<p class="err">' + esc(p.error) + '</p>' : '';
+      return '<li><div class="li-main"><span class="micro">' + esc(p.agentName) + ' · ' + esc(proposalStatus(p)) + '</span><span class="li-title" style="margin-top:4px">' + esc(p.purpose) + '</span><span class="li-sub">' + esc(fmt.money(Number(p.amount))) + ' · Arc Testnet</span><span class="li-sub" style="overflow-wrap:anywhere" translate="no">' + esc(p.destinationAddress) + '</span>' + hash + error + '</div><div class="agent-side">' + action + '</div></li>';
+    }).join('') + '</ul>');
+  }
+  function openReview(proposal) {
+    L.html(reviewBody,
+      '<div class="dlg-head"><div><p class="micro">' + esc(proposal.agentName) + '</p><h2 class="dlg-title" id="proposal-review-title">Xem đề xuất</h2></div><button class="icon-btn icon-btn--sm" type="button" data-close aria-label="Đóng">' + L.icon('x') + '</button></div>' +
+      '<div class="banner banner--warn"><span class="banner-ico">!</span><div><strong>Kiểm tra kỹ trước khi ký</strong>Đây là giao dịch USDC trực tiếp đến địa chỉ bên dưới trên Arc Testnet; Circle sẽ mở bước xác nhận.</div></div>' +
+      '<dl class="kv"><div><dt>Agent</dt><dd>' + esc(proposal.agentName) + '</dd></div><div><dt>Mục đích</dt><dd>' + esc(proposal.purpose) + '</dd></div><div><dt>Số tiền</dt><dd>' + esc(fmt.money(Number(proposal.amount))) + '</dd></div><div><dt>Mạng</dt><dd>ARC-TESTNET</dd></div><div><dt>Ví nhận</dt><dd style="overflow-wrap:anywhere" translate="no">' + esc(proposal.destinationAddress) + '</dd></div></dl>' +
+      '<p class="hint">Chỉ giao dịch sau khi bạn xác nhận trong Circle. Giao dịch test hiện chuyển thẳng đến địa chỉ nhận, chưa khóa tiền trong escrow.</p>' +
+      '<div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Quay lại</button><button class="btn btn-primary" type="button" data-approve-proposal="' + esc(proposal.id) + '"><span class="btn-label">Xác nhận bằng Circle</span><span class="btn-spinner" aria-hidden="true"></span></button></div>');
+    L.openDialog(reviewDialog);
+  }
+
+  var agentSelect = $('#proposal-agent');
+  function refreshProposalAgents() {
+    var active = LD.agents.filter(function (agent) { return agent.active; });
+    agentSelect.innerHTML = active.length
+      ? active.map(function (agent) { return '<option value="' + esc(agent.id) + '">' + esc(agent.name) + '</option>'; }).join('')
+      : '<option value="">Chưa có agent đang bật</option>';
+  }
+  function openProposalCreate() {
+    refreshProposalAgents();
+    createProposalForm.reset();
+    $$('.err', createProposalForm).forEach(function (el) { el.textContent = ''; });
+    L.openDialog(createProposalDialog);
+  }
+  $('[data-proposal-create]').addEventListener('click', openProposalCreate);
+  createProposalForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var agent = LD.agents.filter(function (item) { return item.id === agentSelect.value && item.active; })[0];
+    var amount = Number($('#proposal-amount').value);
+    var purpose = $('#proposal-purpose').value.trim();
+    var destination = $('#proposal-destination').value.trim();
+    var available = agent ? Math.max(0, Number(agent.limit) - Number(agent.used)) : 0;
+    var errors = {
+      agent: agent ? '' : 'Tạo và bật một agent trước khi đề xuất.',
+      purpose: purpose.length >= 3 ? '' : 'Nhập mục đích giao dịch.',
+      amount: amount > 0 && amount <= 10000 && amount <= available ? '' : 'Số tiền phải lớn hơn 0, tối đa 10.000 USDC và trong hạn mức agent còn lại.',
+      destination: /^0x[a-fA-F0-9]{40}$/.test(destination) ? '' : 'Nhập địa chỉ EVM gồm 0x và 40 ký tự hex.'
+    };
+    Object.keys(errors).forEach(function (key) { $('[data-proposal-' + key + '-error]').textContent = errors[key] ? t(errors[key]) : ''; });
+    if (Object.keys(errors).some(function (key) { return Boolean(errors[key]); })) return;
+
+    var button = createProposalForm.querySelector('[type="submit"]');
+    L.btnLoading(button, true);
+    var proposal = {
+      id: 'prop_' + Date.now().toString(36),
+      agentId: agent.id,
+      agentName: agent.name,
+      amount: String(amount),
+      destinationAddress: destination,
+      purpose: purpose,
+      status: 'pending',
+      createdAt: Date.now()
+    };
+    try {
+      var proposals = readProposals();
+      proposals.push(proposal);
+      writeProposals(proposals);
+      L.btnLoading(button, false);
+      L.closeDialog(createProposalDialog);
+      paintProposals();
+      openReview(proposal);
+    } catch (_error) {
+      L.btnLoading(button, false);
+      L.toast('Không lưu được đề xuất trên trình duyệt này.');
+    }
+  });
+  proposalList.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-review-proposal]');
+    if (!button) return;
+    var proposal = readProposals().find(function (item) { return item.id === button.getAttribute('data-review-proposal'); });
+    if (proposal) openReview(proposal);
+  });
+  reviewBody.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-approve-proposal]');
+    if (!button) return;
+    var proposal = readProposals().find(function (item) { return item.id === button.getAttribute('data-approve-proposal'); });
+    if (!proposal) return;
+    if (!window.LikenessCircleWallet || !googleSub) {
+      L.toast('Hãy đăng nhập Google và kết nối ví Circle của brand trước.');
+      return;
+    }
+    L.btnLoading(button, true);
+    button.disabled = true;
+    proposal.status = 'authorizing';
+    writeProposals(readProposals().map(function (item) { return item.id === proposal.id ? proposal : item; }));
+    L.closeDialog(reviewDialog);
+    window.LikenessCircleWallet.approveTransfer(proposal, googleSub).catch(function (error) {
+      proposal.status = 'failed';
+      proposal.error = error.message || 'Không thể bắt đầu xác nhận Circle.';
+      writeProposals(readProposals().map(function (item) { return item.id === proposal.id ? proposal : item; }));
+      paintProposals();
+      L.toast(proposal.error);
+    });
+  });
+  paintProposals();
+  var circleTxStatus = new URLSearchParams(location.search).get('circleTx');
+  if (circleTxStatus === 'success') {
+    L.toast('Circle đã gửi giao dịch lên Arc Testnet; đang chờ mạng xác nhận.');
+    history.replaceState(null, '', location.pathname);
+  }
+  if (circleTxStatus === 'error') {
+    var txError = window.LikenessCircleWallet && window.LikenessCircleWallet.consumeTransferError();
+    if (txError) L.toast(txError);
+    history.replaceState(null, '', location.pathname);
+  }
+
   L.region(listEl, {
     skeleton: 'list', n: 3,
     load: function () { return LD.agents; },

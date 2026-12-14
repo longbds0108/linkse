@@ -7,6 +7,7 @@ const path = require('node:path');
 const express = require('express');
 const session = require('express-session');
 const { OAuth2Client } = require('google-auth-library');
+const { initiateUserControlledWalletsClient } = require('@circle-fin/user-controlled-wallets');
 
 const app = express();
 const port = Number(process.env.PORT || 8000);
@@ -19,6 +20,7 @@ const circleAccountType = process.env.CIRCLE_ACCOUNT_TYPE || 'SCA';
 const isProduction = process.env.NODE_ENV === 'production';
 const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const googleClient = googleClientId ? new OAuth2Client(googleClientId) : null;
+const circleWalletClient = circleApiKey ? initiateUserControlledWalletsClient({ apiKey: circleApiKey }) : null;
 
 if (isProduction && !process.env.SESSION_SECRET) {
   throw new Error('SESSION_SECRET must be set in production.');
@@ -134,6 +136,57 @@ app.post('/api/circle/wallets', async (req, res) => {
     });
     if (!response.ok) return sendCircleError(res, response, body);
     return res.json(body.data || {});
+  } catch (_error) {
+    return res.status(502).json({ error: 'Could not reach Circle Wallets.' });
+  }
+});
+
+app.post('/api/circle/transfer-challenge', async (req, res) => {
+  if (!requireSignedIn(req, res) || !circleReady(res)) return;
+  const body = req.body || {};
+  const userToken = body.userToken;
+  const walletId = body.walletId;
+  const destinationAddress = body.destinationAddress;
+  const amount = typeof body.amount === 'string' ? body.amount : String(body.amount || '');
+  if (typeof userToken !== 'string' || userToken.length > 8192 ||
+      typeof walletId !== 'string' || walletId.length > 128 ||
+      !/^0x[a-fA-F0-9]{40}$/.test(destinationAddress || '') ||
+      !/^(?:0|[1-9]\d{0,5})(?:\.\d{1,6})?$/.test(amount) || Number(amount) <= 0 || Number(amount) > 10000) {
+    return res.status(400).json({ error: 'Invalid Circle transfer details. Testnet transfer limit is 10,000 USDC.' });
+  }
+
+  try {
+    const walletsResult = await circleRequest('/v1/w3s/wallets?pageSize=100', {
+      method: 'GET', headers: { 'X-User-Token': userToken }
+    });
+    if (!walletsResult.response.ok) return sendCircleError(res, walletsResult.response, walletsResult.body);
+    const wallets = walletsResult.body.data && walletsResult.body.data.wallets || [];
+    const wallet = wallets.find((item) => item.id === walletId && item.blockchain === circleBlockchain);
+    if (!wallet) return res.status(403).json({ error: 'The Circle wallet is not available to this signed-in user on the configured test network.' });
+
+    const balanceResult = await circleRequest('/v1/w3s/wallets/' + encodeURIComponent(walletId) + '/balances', {
+      method: 'GET', headers: { 'X-User-Token': userToken }
+    });
+    if (!balanceResult.response.ok) return sendCircleError(res, balanceResult.response, balanceResult.body);
+    const tokenBalances = balanceResult.body.data && balanceResult.body.data.tokenBalances || [];
+    const usdc = tokenBalances.find((item) => {
+      const symbol = item.token && item.token.symbol || '';
+      const name = item.token && item.token.name || '';
+      return symbol === 'USDC' || name === 'USD Coin';
+    });
+    if (!usdc || !usdc.token || !usdc.token.id) return res.status(400).json({ error: 'No USDC balance is available in this Circle wallet.' });
+    if (Number(amount) > Number(usdc.amount || 0)) return res.status(400).json({ error: 'The Circle wallet does not have enough USDC for this proposal.' });
+
+    const transferResult = await circleWalletClient.createTransaction({
+      userToken,
+      walletId,
+      tokenId: usdc.token.id,
+      destinationAddress,
+      amounts: [amount],
+      fee: { type: 'level', config: { feeLevel: 'MEDIUM' } },
+      idempotencyKey: crypto.randomUUID()
+    });
+    return res.json({ challengeId: transferResult.data && transferResult.data.challengeId });
   } catch (_error) {
     return res.status(502).json({ error: 'Could not reach Circle Wallets.' });
   }
