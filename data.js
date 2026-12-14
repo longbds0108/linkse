@@ -253,6 +253,41 @@
     ]
   };
 
+  /* Authenticated production accounts start from their own database records,
+     never from the prototype's shared sample creators, balances, or licenses. */
+  var bootstrap = window.LIKENESS_BOOTSTRAP;
+  if (bootstrap && bootstrap.databaseEnabled) {
+    var sub = bootstrap.user && bootstrap.user.googleSub || '';
+    var ownCreator = bootstrap.creatorProfile;
+    var ownBrand = bootstrap.brandProfile;
+    creators = (bootstrap.publicCreators || []).slice();
+    if (ownCreator && !creators.some(function (c) { return c.handle === ownCreator.handle; })) {
+      var ownTerms = ownCreator.terms || {};
+      creators.unshift({
+        handle: ownCreator.handle, name: ownCreator.displayName, country: ownCreator.country, bio: ownCreator.bio || '', avatar: ownCreator.avatar || '', kycStatus: ownCreator.kycStatus || 'not_started',
+        price: Number(ownTerms.price || 0), categories: ownTerms.categories || [], channels: ownTerms.channels || [],
+        maxRenders: Number(ownTerms.maxRenders || 0), maxDays: Number(ownTerms.maxDays || 0), note: ownTerms.note || '',
+        approval: 0, avgHours: 0, completed: 0, brands: 0, termsVersion: Number(ownTerms.termsVersion || 1), since: NOW
+      });
+    }
+    brands = {};
+    if (ownBrand) brands[sub] = { id: sub, name: ownBrand.name, category: ownBrand.industry, website: ownBrand.website || '', circleWallet: ownBrand.circleWallet || null };
+    licenses = [];
+    ads = [];
+    withdrawals = [];
+    agents = bootstrap.role === 'brand' ? (bootstrap.agents || []) : [];
+    notifications = { creator: [], brand: [] };
+    brandWallet = { free: 0, deposits: [], address: ownBrand && ownBrand.circleWallet ? ownBrand.circleWallet.address : '' };
+    me = {
+      creator: ownCreator ? ownCreator.handle : '',
+      email: bootstrap.user && bootstrap.user.email || '',
+      brand: ownBrand ? sub : '',
+      brandUser: bootstrap.user && bootstrap.user.name || '',
+      brandEmail: bootstrap.user && bootstrap.user.email || ''
+    };
+    sample = {};
+  }
+
   /* ---------- Truy vấn ---------- */
   function creator(h) { return creators.filter(function (c) { return c.handle === h; })[0]; }
   function license(id) { return licenses.filter(function (l) { return l.id === id; })[0]; }
@@ -287,6 +322,7 @@
     creators: creators, brands: brands, licenses: licenses, ads: ads, withdrawals: withdrawals,
     brandWallet: brandWallet, agents: agents, notifications: notifications, me: me, sample: sample, scenes: scenes,
     creator: creator, license: license, ad: ad, adsOf: adsOf, net: net, dueAt: dueAt, isOverdue: isOverdue,
-    earningsOf: earningsOf, creatorBalance: creatorBalance, lockedOf: lockedOf, brandLocked: brandLocked
+    earningsOf: earningsOf, creatorBalance: creatorBalance, lockedOf: lockedOf, brandLocked: brandLocked,
+    databaseEnabled: Boolean(bootstrap && bootstrap.databaseEnabled)
   };
 })();

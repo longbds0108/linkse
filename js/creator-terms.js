@@ -38,7 +38,7 @@
   function preview(v) {
     var box = $('[data-preview]');
     L.html(box,
-      '<div class="cc-top">' + L.ava(me.name, null, false, me.avatar) + '<div><p class="cc-name" translate="no">' + esc(me.name) + '</p><p class="verified">' + L.icon('shield') + esc(t('Đã xác minh')) + '</p></div></div>' +
+      '<div class="cc-top">' + L.ava(me.name, null, false, me.avatar) + '<div><p class="cc-name" translate="no">' + esc(me.name) + '</p><p class="verified">' + L.icon(me.kycStatus === 'verified' ? 'shield' : 'info') + esc(t(me.kycStatus === 'verified' ? 'Đã xác minh danh tính' : 'Chưa xác minh danh tính')) + '</p></div></div>' +
       '<div class="chips">' + (v.categories.length ? v.categories.map(function (c) { return '<span class="chip chip--static">' + esc(L.catLabel(c)) + '</span>'; }).join('') : '<span class="hint">' + esc(t('Chưa chọn ngành hàng')) + '</span>') + '</div>' +
       '<dl class="kv">' +
         '<div><dt>' + esc(t('Giá mỗi lần render')) + '</dt><dd class="num">' + fmt.money(v.price || 0) + '</dd></div>' +
@@ -64,10 +64,26 @@
     var v = api.get();
     L.btnLoading(saveBtn, true);
     stateEl.textContent = t('Đang lưu…');
-    setTimeout(function () {
+    setTimeout(async function () {
       L.btnLoading(saveBtn, false);
+      var patch = Object.assign({}, v, { termsVersion: me.termsVersion + 1 });
+      if (LD.databaseEnabled) {
+        try {
+          var response = await fetch('/api/profile/creator', {
+            method: 'PUT', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ handle: me.handle, displayName: me.name, country: me.country, bio: me.bio, terms: patch })
+          });
+          var result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Không lưu được điều khoản.');
+        } catch (error) {
+          saveBtn.disabled = false;
+          resetBtn.disabled = false;
+          stateEl.textContent = error.message || t('Không lưu được điều khoản.');
+          return;
+        }
+      }
       me.termsVersion += 1;
-      var patch = Object.assign({}, v, { termsVersion: me.termsVersion });
       Object.assign(me, patch);
       L.setDemo('terms', patch);
       saved = snapshot(me);

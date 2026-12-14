@@ -54,11 +54,16 @@
       });
     });
   }
-  function fail(error) {
+  async function fail(error) {
     try {
       var flow = readFlow();
       if (flow && flow.intent === 'transfer' && flow.googleSub && flow.proposal) {
         updateProposal(flow.googleSub, flow.proposal.id, { status: 'failed', error: error && error.message ? error.message : 'Circle did not complete the transaction.' });
+        try {
+          await post('/api/brand/proposals/' + encodeURIComponent(flow.proposal.id) + '/failed', {
+            error: error && error.message ? error.message : 'Circle did not complete the transaction.'
+          });
+        } catch (_persistError) {}
         sessionStorage.removeItem(FLOW_KEY);
         sessionStorage.setItem('likeness-circle-transfer-error', error && error.message ? error.message : 'Không hoàn tất giao dịch Circle.');
         if (location.pathname === '/' || location.pathname.endsWith('/index.html')) location.replace('/brand/agents.html?circleTx=error');
@@ -102,7 +107,7 @@
     var flow = readFlow();
     if (!flow || !flow.googleSub) return;
     if (error || !result || !result.userToken || !result.encryptionKey) {
-      fail(error || new Error('Circle không hoàn tất đăng nhập Google.'));
+      await fail(error || new Error('Circle không hoàn tất đăng nhập Google.'));
       return;
     }
     try {
@@ -117,8 +122,7 @@
         var challenge = await post('/api/circle/transfer-challenge', {
           userToken: result.userToken,
           walletId: flow.wallet && flow.wallet.id,
-          destinationAddress: flow.proposal.destinationAddress,
-          amount: String(flow.proposal.amount)
+          proposalId: flow.proposal.id
         });
         if (!challenge.challengeId) throw new Error('Circle did not return a transaction approval challenge.');
         await new Promise(function (resolve, reject) {
@@ -129,7 +133,9 @@
               txHash: executeResult && executeResult.data && executeResult.data.txHash || '',
               submittedAt: Date.now()
             });
-            resolve();
+            post('/api/brand/proposals/' + encodeURIComponent(flow.proposal.id) + '/complete', {
+              txHash: executeResult && executeResult.data && executeResult.data.txHash || ''
+            }).then(resolve, reject);
           });
         });
         sessionStorage.removeItem(FLOW_KEY);
@@ -166,7 +172,7 @@
       sessionStorage.removeItem(FLOW_KEY);
       location.replace('/brand/onboarding.html?circleWallet=ready');
     } catch (finishError) {
-      fail(finishError);
+      await fail(finishError);
     }
   }
   async function begin(flow) {
@@ -190,6 +196,9 @@
   }
   async function approveTransfer(proposal, googleSub) {
     var wallet = getWallet(googleSub);
+    if (!wallet && window.LIKENESS_BOOTSTRAP && window.LIKENESS_BOOTSTRAP.brandProfile) {
+      wallet = window.LIKENESS_BOOTSTRAP.brandProfile.circleWallet || null;
+    }
     if (!wallet || !wallet.id) throw new Error('Chưa tìm thấy ví Circle của brand này.');
     if (!proposal || !proposal.id || !proposal.destinationAddress || !proposal.amount) throw new Error('Đề xuất giao dịch chưa đầy đủ.');
     return begin({ intent: 'transfer', googleSub: googleSub, proposal: proposal, wallet: wallet });
@@ -201,7 +210,7 @@
       var config = await getConfig();
       sdk = circleSdk(config, flow, finishLogin);
     } catch (error) {
-      fail(error);
+      await fail(error);
     }
   }
   function consumeError() {

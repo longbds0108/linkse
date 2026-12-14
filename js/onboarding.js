@@ -8,6 +8,8 @@
   var kyc = draft.kyc || 'idle';
   var photos = []; // {id, url, w, h, q: good|ok|small, name}
   var termsApi = null;
+  var dbMode = Boolean(window.LIKENESS_BOOTSTRAP && window.LIKENESS_BOOTSTRAP.databaseEnabled);
+  if (dbMode) kyc = 'idle';
   var taken = LD.creators.map(function (c) { return c.handle; }).filter(function (h) { return h !== 'mai-linh'; });
 
   var name = $('#name'), handle = $('#handle'), country = $('#country'), bio = $('#bio');
@@ -94,6 +96,7 @@
   }
   $$('[data-kyc-start]').forEach(function (b) {
     b.addEventListener('click', function () {
+      if (dbMode) { L.toast('Xác minh danh tính chưa được kết nối. Hồ sơ sẽ hiển thị chưa xác minh.', { kind: 'error' }); return; }
       $('#kyc-err').textContent = '';
       kyc = 'pending';
       paintKyc();
@@ -103,10 +106,10 @@
     });
   });
   $('[data-kyc-demo]').addEventListener('click', function () { clearTimeout(kycTimer); kyc = 'retry'; paintKyc(); });
-  if (kyc === 'pending') kycTimer = setTimeout(function () { kyc = 'ok'; paintKyc(); save(true); }, 1500);
+  if (!dbMode && kyc === 'pending') kycTimer = setTimeout(function () { kyc = 'ok'; paintKyc(); save(true); }, 1500);
   paintKyc();
   function validate2() {
-    if (kyc === 'ok' || kyc === 'pending') return true;
+    if (dbMode || kyc === 'ok' || kyc === 'pending') return true;
     $('#kyc-err').textContent = kyc === 'retry' ? t('Cần xác minh lại trước khi tiếp tục.') : t('Bắt đầu xác minh để tiếp tục.');
     return false;
   }
@@ -219,9 +222,33 @@
   function finish() {
     var btn = $('[data-next]');
     L.btnLoading(btn, true);
-    setTimeout(function () {
+    setTimeout(async function () {
       var tv = termsApi.get();
       var me = LD.creator(LD.me.creator);
+      try {
+        var configResponse = await fetch('/api/config', { credentials: 'same-origin' });
+        var config = await configResponse.json();
+        if (config.databaseEnabled) {
+          var response = await fetch('/api/profile/creator', {
+            method: 'PUT', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              handle: handle.value.trim(),
+              displayName: name.value.trim(),
+              country: country.value,
+              bio: bio.value.trim(),
+              avatar: draft.avatar || '',
+              terms: tv
+            })
+          });
+          var result = await response.json();
+          if (!response.ok) throw new Error(result.error || t('Không lưu được hồ sơ creator.'));
+        }
+      } catch (error) {
+        L.btnLoading(btn, false);
+        L.toast(error.message || t('Không lưu được hồ sơ creator.'), { kind: 'error' });
+        return;
+      }
       L.setDemo('profile', { name: name.value.trim(), bio: bio.value.trim(), country: country.value, avatar: draft.avatar || '' });
       try {
         var googleSub = localStorage.getItem('likeness-google-sub');

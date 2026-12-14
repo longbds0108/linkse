@@ -223,18 +223,47 @@
       return Boolean(creatorProfile && creatorProfile.name);
     } catch (e) { return false; }
   }
-  function afterAuth() {
+  async function afterAuth() {
     var chosen = null;
     try {
       var sub = localStorage.getItem('likeness-google-sub');
       chosen = sub ? localStorage.getItem('likeness-role-chosen:' + sub) : null;
       localStorage.setItem('likeness-role', chosen || '');
     } catch (e) {}
+    var account = null;
+    try {
+      var response = await fetch('/api/account', { credentials: 'same-origin' });
+      if (response.ok) account = await response.json();
+    } catch (_error) {}
+    if (account && account.role) {
+      chosen = account.role;
+      try { localStorage.setItem('likeness-role-chosen:' + account.user.googleSub, chosen); } catch (_error) {}
+      var profile = chosen === 'brand' ? account.brandProfile : account.creatorProfile;
+      if (profile && profile.name || profile && profile.displayName) success(chosen, true);
+      else success(chosen, false);
+      return;
+    }
     if (chosen && hasProfile(chosen)) success(chosen, true); else if (chosen) success(chosen, false); else show('role');
   }
   $$('[data-role]').forEach(function (b) {
-    b.addEventListener('click', function () {
+    b.addEventListener('click', async function () {
       var r = b.getAttribute('data-role');
+      try {
+        var configResponse = await fetch('/api/config', { credentials: 'same-origin' });
+        var config = await configResponse.json();
+        if (config.databaseEnabled) {
+          var saved = await fetch('/api/account/role', {
+            method: 'PUT', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: r })
+          });
+          var result = await saved.json();
+          if (!saved.ok) throw new Error(result.error || t('Không lưu được vai trò.'));
+        }
+      } catch (error) {
+        googleMessage(error.message || t('Không lưu được vai trò.'), true);
+        return;
+      }
       try {
         var sub = localStorage.getItem('likeness-google-sub');
         if (sub) localStorage.setItem('likeness-role-chosen:' + sub, r);

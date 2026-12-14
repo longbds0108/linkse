@@ -5,6 +5,7 @@
   var result = $('#result');
   var hashInput = $('#hash');
   var status = $('#hash-status');
+  if (LD.databaseEnabled && $('[data-demo-samples]')) $('[data-demo-samples]').hidden = true;
 
   function findReceipt(hash) {
     hash = hash.toLowerCase();
@@ -98,6 +99,11 @@
     status.textContent = '';
     var btn = this.querySelector('button');
     L.btnLoading(btn, true);
+    if (LD.databaseEnabled) {
+      L.btnLoading(btn, false);
+      L.html(result, '<div class="panel verify-card"><h2 class="panel-title">' + esc(t('Sổ xác minh chưa được kết nối')) + '</h2><p class="page-lede">' + esc(t('Ứng dụng hiện chưa có ledger on-chain để đối chiếu biên lai. Không thể kết luận file hợp lệ hoặc không hợp lệ.')) + '</p></div>');
+      return;
+    }
     checking(t('Đang đối chiếu biên lai…'));
     setTimeout(function () { L.btnLoading(btn, false); show(v); }, 700);
   });

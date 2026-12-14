@@ -143,8 +143,9 @@
      Demo persistence: decisions made in the prototype survive page changes
      ====================================================================== */
   var DEMO_KEY = 'likeness-demo-v1';
-  var demo = (function () { try { return JSON.parse(localStorage.getItem(DEMO_KEY)) || {}; } catch (e) { return {}; } })();
-  function saveDemo() { try { localStorage.setItem(DEMO_KEY, JSON.stringify(demo)); } catch (e) {} }
+  var databaseAccount = Boolean(window.LIKENESS_BOOTSTRAP && window.LIKENESS_BOOTSTRAP.databaseEnabled && window.LIKENESS_BOOTSTRAP.authenticated && window.LIKENESS_BOOTSTRAP.role);
+  var demo = databaseAccount ? {} : (function () { try { return JSON.parse(localStorage.getItem(DEMO_KEY)) || {}; } catch (e) { return {}; } })();
+  function saveDemo() { if (databaseAccount) return; try { localStorage.setItem(DEMO_KEY, JSON.stringify(demo)); } catch (e) {} }
   function applyDemo() {
     ['licenses', 'ads', 'agents'].forEach(function (kind) {
       var map = demo[kind] || {};
@@ -162,7 +163,7 @@
     var googleSub = null, accountProfile = null;
     try {
       googleSub = localStorage.getItem('likeness-google-sub');
-      if (googleSub) accountProfile = JSON.parse(localStorage.getItem('likeness-creator-profile:' + googleSub) || 'null');
+      if (googleSub && !databaseAccount) accountProfile = JSON.parse(localStorage.getItem('likeness-creator-profile:' + googleSub) || 'null');
     } catch (e) {}
     if (accountProfile) Object.assign(LD.creator(LD.me.creator), accountProfile);
     else if (!googleSub && demo.profile) Object.assign(LD.creator(LD.me.creator), demo.profile);

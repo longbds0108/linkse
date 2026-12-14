@@ -35,8 +35,27 @@
     walletStatus.textContent = (wallet.blockchain || 'ARC-TESTNET') + ' · ' + wallet.address;
   }
 
-  function saveProfile(saved, wallet) {
+  async function saveProfile(saved, wallet) {
     var fullProfile = Object.assign({}, saved, { circleWallet: wallet });
+    try {
+      var configResponse = await fetch('/api/config', { credentials: 'same-origin' });
+      var config = await configResponse.json();
+      if (config.databaseEnabled) {
+        var response = await fetch('/api/profile/brand', {
+          method: 'PUT', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(fullProfile)
+        });
+        var result = await response.json();
+        if (!response.ok) throw new Error(result.error || t('Không lưu được hồ sơ nhãn hàng.'));
+        fullProfile = Object.assign({}, fullProfile, result.profile);
+      }
+    } catch (error) {
+      status.classList.add('is-error');
+      status.textContent = error.message || t('Không lưu được hồ sơ nhãn hàng.');
+      L.btnLoading(form.querySelector('[type="submit"]'), false);
+      return;
+    }
     try {
       localStorage.setItem(profileKey, JSON.stringify(fullProfile));
       localStorage.setItem('likeness-role', 'brand');

@@ -7,11 +7,12 @@
   var brandProfile = null;
   try {
     var googleSub = localStorage.getItem('likeness-google-sub');
-    brandProfile = JSON.parse(localStorage.getItem(googleSub ? 'likeness-brand-profile:' + googleSub : 'likeness-brand-profile') || 'null');
+    brandProfile = LD.databaseEnabled && window.LIKENESS_BOOTSTRAP ? window.LIKENESS_BOOTSTRAP.brandProfile : JSON.parse(localStorage.getItem(googleSub ? 'likeness-brand-profile:' + googleSub : 'likeness-brand-profile') || 'null');
   } catch (e) {}
   $('[data-today]').textContent = fmt.date(LD.NOW);
   $('[data-hello]').textContent = brandProfile && brandProfile.name ? brandProfile.name : brand.name;
   $('[data-hello]').setAttribute('translate', 'no');
+  if (LD.databaseEnabled) $('#w-title').textContent = 'Ví Circle · Arc Testnet';
 
   var lics = LD.licenses.filter(function (l) { return l.brand === brand.id; });
   var licIds = lics.map(function (l) { return l.id; });
@@ -27,15 +28,18 @@
   /* ---------- ví ---------- */
   function paintWallet(el) {
     var locked = NEW ? 0 : LD.brandLocked(brand.id);
+    var liveAddress = LD.brandWallet.address || '';
     L.html(el,
       '<div class="wallet-grid">' +
-        '<div><p class="micro">' + esc(t('Số dư tự do')) + '</p><p class="earn-amount num">' + fmt.usdc(free()) + '<small>USDC</small></p><p class="hint">' + esc(t('Dùng được cho giấy phép mới')) + '</p></div>' +
-        '<div><p class="micro">' + esc(t('Đang giữ cho giấy phép')) + '</p><p class="stat-value">' + fmt.usdc(locked) + '<small>USDC</small></p><p class="hint">' + esc(t('Trả cho creator sau mỗi quảng cáo')) + '</p></div>' +
-        '<div><p class="micro">' + esc(t('Đã chi tháng này')) + '</p><p class="stat-value">' + fmt.usdc(NEW ? 0 : spentMonth()) + '<small>USDC</small></p><p class="hint">' + esc(t('Cho quảng cáo đã hoàn tất')) + '</p></div>' +
+        '<div><p class="micro">' + esc(t(LD.databaseEnabled ? 'Số dư Circle' : 'Số dư tự do')) + '</p><p class="earn-amount num">' + (LD.databaseEnabled ? '—' : fmt.usdc(free())) + (LD.databaseEnabled ? '' : '<small>USDC</small>') + '</p><p class="hint">' + esc(t(LD.databaseEnabled ? 'Chưa đồng bộ số dư on-chain.' : 'Dùng được cho giấy phép mới')) + '</p></div>' +
+        '<div><p class="micro">' + esc(t('Đang giữ cho giấy phép')) + '</p><p class="stat-value">' + (LD.databaseEnabled ? '—' : fmt.usdc(locked) + '<small>USDC</small>') + '</p><p class="hint">' + esc(t(LD.databaseEnabled ? 'Chưa có hợp đồng escrow được kết nối.' : 'Trả cho creator sau mỗi quảng cáo')) + '</p></div>' +
+        '<div><p class="micro">' + esc(t('Đã chi tháng này')) + '</p><p class="stat-value">' + (LD.databaseEnabled ? '—' : fmt.usdc(NEW ? 0 : spentMonth()) + '<small>USDC</small>') + '</p><p class="hint">' + esc(t(LD.databaseEnabled ? 'Số liệu sẽ hiện khi ledger thanh toán được kết nối.' : 'Cho quảng cáo đã hoàn tất')) + '</p></div>' +
       '</div>' +
+      (LD.databaseEnabled ? '<p class="hint" style="margin-top:12px">' + esc(liveAddress ? 'Ví Circle · ARC-TESTNET · ' + liveAddress : 'Chưa liên kết ví Circle.') + ' · Nạp/rút và escrow chưa được kết nối.</p>' : '') +
       (free() + locked > 0 ? '<div class="wallet-bar" aria-hidden="true"><span style="flex:' + free() + '"></span><span style="flex:' + locked + '"></span></div>' : ''));
-    L.setBalance(free());
+    L.setBalance(LD.databaseEnabled ? 0 : free());
     $('[data-withdraw]').disabled = free() <= 0;
+    if (LD.databaseEnabled) $('[data-deposit]').disabled = true;
   }
   L.region($('#wallet-body'), { skeleton: 'stats', load: function () { return 1; }, render: paintWallet });
 
@@ -72,6 +76,7 @@
         '</ol>' +
       '</section>');
     $('[data-deposit2]').addEventListener('click', openDeposit);
+    if (LD.databaseEnabled) $('[data-deposit2]').disabled = true;
   } else {
     /* ---------- việc gần đây ---------- */
     L.region($('#activity'), {

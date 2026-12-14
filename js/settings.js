@@ -24,7 +24,7 @@
       '</div>' +
       '<div class="fld"><label for="s-bio">Mô tả ngắn</label><textarea class="textarea" id="s-bio" maxlength="160" rows="3">' + esc(t(me.bio)) + '</textarea></div>'
       :
-      '<div class="ob-avatar">' + L.ava(brand.name, 'xl', true) + '<div class="stack" style="--gap:6px"><p class="li-title" translate="no">' + esc(brand.name) + '</p><p class="verified">' + L.icon('shield') + '<span>Doanh nghiệp đã xác minh</span></p></div></div>' +
+      '<div class="ob-avatar">' + L.ava(brand.name, 'xl', true) + '<div class="stack" style="--gap:6px"><p class="li-title" translate="no">' + esc(brand.name) + '</p><p class="verified">' + L.icon(LD.databaseEnabled ? 'info' : 'shield') + '<span>' + esc(t(LD.databaseEnabled ? 'Doanh nghiệp chưa xác minh' : 'Doanh nghiệp đã xác minh')) + '</span></p></div></div>' +
       '<div class="grid grid-2" style="gap:22px">' +
         '<div class="fld"><label for="s-name">Tên người liên hệ</label><input class="input" id="s-name" value="' + esc(LD.me.brandUser) + '" maxlength="40"><p class="err" id="s-name-err"></p></div>' +
         '<div class="fld"><label for="s-email">Email công việc</label><input class="input" id="s-email" type="email" value="' + esc(LD.me.brandEmail) + '"><p class="err" id="s-email-err"></p></div>' +
@@ -34,6 +34,14 @@
     actions.className = 'tf-actions';
     actions.innerHTML = '<p class="hint" data-pf-state aria-live="polite"></p><button class="btn btn-primary" type="submit"><span class="btn-label">' + esc(t('Lưu thay đổi')) + '</span><span class="btn-spinner" aria-hidden="true"></span></button>';
     pf.appendChild(actions);
+    if (LD.databaseEnabled) {
+      $('#s-email').readOnly = true;
+      if (!isCreator) {
+        $('#s-name').readOnly = true;
+        pf.querySelector('[type="submit"]').disabled = true;
+        $('[data-pf-state]').textContent = t('Thông tin doanh nghiệp được lưu trong hồ sơ; chỉnh sửa sẽ mở sau.');
+      }
+    }
   }
   L.region(pf, { skeleton: 'detail', load: function () { return 1; }, render: function () { paintProfile(); } });
   pf.addEventListener('submit', function (e) {
@@ -47,9 +55,34 @@
     var btn = pf.querySelector('[type=submit]');
     L.btnLoading(btn, true);
     $('[data-pf-state]').textContent = t('Đang lưu…');
-    setTimeout(function () {
+    setTimeout(async function () {
       L.btnLoading(btn, false);
-      if (isCreator) L.setDemo('profile', { name: n.value.trim(), country: $('#s-country').value, bio: $('#s-bio').value.trim() });
+      if (LD.databaseEnabled && isCreator) {
+        try {
+          var response = await fetch('/api/profile/creator', {
+            method: 'PUT', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              handle: me.handle,
+              displayName: n.value.trim(),
+              country: $('#s-country').value,
+              bio: $('#s-bio').value.trim(),
+              terms: {
+                price: me.price, categories: me.categories, channels: me.channels,
+                maxRenders: me.maxRenders, maxDays: me.maxDays, note: me.note, termsVersion: me.termsVersion
+              }
+            })
+          });
+          var result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Không lưu được hồ sơ.');
+          Object.assign(me, { name: n.value.trim(), country: $('#s-country').value, bio: $('#s-bio').value.trim() });
+        } catch (error) {
+          $('[data-pf-state]').textContent = error.message || t('Không lưu được hồ sơ.');
+          return;
+        }
+      } else if (!LD.databaseEnabled && isCreator) {
+        L.setDemo('profile', { name: n.value.trim(), country: $('#s-country').value, bio: $('#s-bio').value.trim() });
+      }
       $('[data-pf-state]').textContent = t('Đã lưu lúc {time}', { time: fmt.time(Date.now()) });
       L.toast('Đã lưu hồ sơ');
     }, 800);

@@ -11,6 +11,19 @@
     buf.forEach(function (b) { s += a[b % a.length]; });
     return 'lk_live_' + s;
   }
+  function saveAgentChange(id, changes) {
+    return fetch('/api/config', { credentials: 'same-origin' }).then(function (response) { return response.json(); }).then(function (config) {
+      if (!config.databaseEnabled) return null;
+      return fetch('/api/brand/agents/' + encodeURIComponent(id), {
+        method: 'PATCH', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(changes)
+      }).then(function (response) { return response.json().then(function (data) {
+        if (!response.ok) throw new Error(data.error || 'Không cập nhật được agent.');
+        return data.agent;
+      }); });
+    });
+  }
 
   /* ---------- danh sách ---------- */
   function row(a) {
@@ -97,7 +110,7 @@
     L.openDialog(createProposalDialog);
   }
   $('[data-proposal-create]').addEventListener('click', openProposalCreate);
-  createProposalForm.addEventListener('submit', function (event) {
+  createProposalForm.addEventListener('submit', async function (event) {
     event.preventDefault();
     var agent = LD.agents.filter(function (item) { return item.id === agentSelect.value && item.active; })[0];
     var amount = Number($('#proposal-amount').value);
@@ -126,6 +139,23 @@
       createdAt: Date.now()
     };
     try {
+      var configResponse = await fetch('/api/config', { credentials: 'same-origin' });
+      var config = await configResponse.json();
+      if (config.databaseEnabled) {
+        var saveResponse = await fetch('/api/brand/proposals', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            agentId: proposal.agentId,
+            purpose: proposal.purpose,
+            amount: proposal.amount,
+            destinationAddress: proposal.destinationAddress
+          })
+        });
+        var saved = await saveResponse.json();
+        if (!saveResponse.ok) throw new Error(saved.error || 'Không lưu được đề xuất vào database.');
+        proposal = saved.proposal;
+      }
       var proposals = readProposals();
       proposals.push(proposal);
       writeProposals(proposals);
@@ -166,7 +196,22 @@
       L.toast(proposal.error);
     });
   });
-  paintProposals();
+  async function loadProposals() {
+    try {
+      var configResponse = await fetch('/api/config', { credentials: 'same-origin' });
+      var config = await configResponse.json();
+      if (config.databaseEnabled) {
+        var response = await fetch('/api/brand/proposals', { credentials: 'same-origin' });
+        var result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Không tải được đề xuất.');
+        localStorage.setItem(proposalKey, JSON.stringify(result.proposals || []));
+      }
+    } catch (error) {
+      L.toast(error.message || 'Không tải được đề xuất giao dịch.', { kind: 'error' });
+    }
+    paintProposals();
+  }
+  loadProposals();
   var circleTxStatus = new URLSearchParams(location.search).get('circleTx');
   if (circleTxStatus === 'success') {
     L.toast('Circle đã gửi giao dịch lên Arc Testnet; đang chờ mạng xác nhận.');
@@ -194,6 +239,7 @@
   listEl.addEventListener('click', function (e) { var b = e.target.closest('[data-detail]'); if (b) openDetail(b.getAttribute('data-detail')); });
   function setActive(id, on) {
     L.patch('agents', id, { active: on });
+    saveAgentChange(id, { active: on }).catch(function (error) { L.toast(error.message, { kind: 'error' }); });
     var a = LD.agents.filter(function (x) { return x.id === id; })[0];
     paint();
     if ($('#ag-sheet').open) openDetail(id);
@@ -222,12 +268,31 @@
     if (!ok) return;
     var btn = cForm.querySelector('[type=submit]');
     L.btnLoading(btn, true);
-    setTimeout(function () {
+    setTimeout(async function () {
       L.btnLoading(btn, false);
       var key = newKey();
       var a = { id: 'agt_' + Date.now().toString(36), name: name, active: true, limit: limit, used: 0, categories: cats, channels: chs, lastActive: Date.now(), keyTail: key.slice(-4), createdAt: Date.now(), log: [{ at: Date.now(), text: 'Agent được tạo', ok: true }] };
-      LD.agents.unshift(a);
-      L.pushDemo('newAgents', a);
+      try {
+        var configResponse = await fetch('/api/config', { credentials: 'same-origin' });
+        var config = await configResponse.json();
+        if (config.databaseEnabled) {
+          var response = await fetch('/api/brand/agents', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name, limit: limit, categories: cats, channels: chs })
+          });
+          var result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Không lưu được agent.');
+          a = result.agent;
+          key = result.apiKey;
+        } else {
+          L.pushDemo('newAgents', a);
+        }
+      } catch (error) {
+        L.toast(error.message || 'Không tạo được agent.', { kind: 'error' });
+        return;
+      }
+      if (!LD.agents.some(function (item) { return item.id === a.id; })) LD.agents.unshift(a);
       L.closeDialog(cDlg);
       paint();
       showKey(key);
@@ -276,19 +341,31 @@
       var er = sb.querySelector('[data-limit-err]');
       if (nv < Math.max(50, a.used)) { er.textContent = t('Hạn mức phải từ {m} trở lên (đã dùng).', { m: fmt.money(Math.max(50, a.used)) }); return; }
       er.textContent = '';
-      L.patch('agents', a.id, { limit: nv });
-      paint(); openDetail(a.id);
-      L.toast('Đã đổi hạn mức thành {m}', { vars: { m: fmt.money(nv) } });
+      saveAgentChange(a.id, { limit: nv }).then(function () {
+        L.patch('agents', a.id, { limit: nv });
+        paint(); openDetail(a.id);
+        L.toast('Đã đổi hạn mức thành {m}', { vars: { m: fmt.money(nv) } });
+      }).catch(function (error) { er.textContent = error.message; });
     });
     sb.querySelector('[data-rotate]').addEventListener('click', function () {
       L.confirm({
         title: 'Đổi API key của {n}?', vars: { n: a.name }, danger: true,
         items: ['Key cũ ngừng hoạt động ngay lập tức.', 'Agent đang chạy sẽ bị lỗi xác thực cho tới khi bạn cập nhật key mới.', 'Đề xuất đã gửi không bị ảnh hưởng.'],
         confirmLabel: 'Đổi key', onConfirm: function () { return L.wait(700); }
-      }).then(function (ok) {
+      }).then(async function (ok) {
         if (!ok) return;
         var k = newKey();
-        L.patch('agents', a.id, { keyTail: k.slice(-4) });
+        try {
+          var configResponse = await fetch('/api/config', { credentials: 'same-origin' });
+          var config = await configResponse.json();
+          if (config.databaseEnabled) {
+            var response = await fetch('/api/brand/agents/' + encodeURIComponent(a.id) + '/rotate-key', { method: 'POST', credentials: 'same-origin' });
+            var result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Không đổi được API key.');
+            k = result.apiKey;
+          }
+          L.patch('agents', a.id, { keyTail: k.slice(-4) });
+        } catch (error) { L.toast(error.message || 'Không đổi được API key.', { kind: 'error' }); return; }
         L.closeDialog(sheet);
         showKey(k);
       });
@@ -298,10 +375,17 @@
         title: 'Xóa {n}?', vars: { n: a.name }, danger: true,
         items: ['Agent và API key ngừng hoạt động ngay.', 'Đề xuất đang chờ của agent vẫn giữ nguyên, bạn theo dõi trong Chiến dịch.', 'Hạn mức chưa dùng không bị trừ tiền.', 'Không thể hoàn tác.'],
         typed: a.name, confirmLabel: 'Xóa agent', onConfirm: function () { return L.wait(700); }
-      }).then(function (ok) {
+      }).then(async function (ok) {
         if (!ok) return;
+        try {
+          var configResponse = await fetch('/api/config', { credentials: 'same-origin' });
+          var config = await configResponse.json();
+          if (config.databaseEnabled) {
+            var response = await fetch('/api/brand/agents/' + encodeURIComponent(a.id), { method: 'DELETE', credentials: 'same-origin' });
+            if (!response.ok) { var result = await response.json(); throw new Error(result.error || 'Không xóa được agent.'); }
+          } else L.pushDemo('deletedAgents', a.id);
+        } catch (error) { L.toast(error.message || 'Không xóa được agent.', { kind: 'error' }); return; }
         LD.agents = LD.agents.filter(function (x) { return x.id !== a.id; });
-        L.pushDemo('deletedAgents', a.id);
         L.closeDialog(sheet);
         paint();
         L.toast('Đã xóa {n}', { vars: { n: a.name } });
