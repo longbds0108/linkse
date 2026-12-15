@@ -226,3 +226,9 @@ CREATE TABLE IF NOT EXISTS abuse_reports (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS abuse_reports_hash_idx ON abuse_reports (file_hash);
+
+-- Xác minh danh tính creator qua Didit: chỉ lưu trạng thái, không lưu giấy tờ.
+ALTER TABLE creator_profiles ADD COLUMN IF NOT EXISTS kyc_ref TEXT;
+ALTER TABLE creator_profiles ADD COLUMN IF NOT EXISTS kyc_session_id TEXT;
+ALTER TABLE creator_profiles ADD COLUMN IF NOT EXISTS kyc_checked_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS creator_profiles_kyc_session_idx ON creator_profiles (kyc_session_id);

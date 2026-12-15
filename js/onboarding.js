@@ -5,11 +5,9 @@
   var KEY = 'likeness-onboarding';
   var draft = (function () { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
   var step = Math.min(4, Math.max(1, +draft.step || 1));
-  var kyc = draft.kyc || 'idle';
+  var kyc = 'idle';
   var photos = []; // {id, url, w, h, q: good|ok|small, name}
   var termsApi = null;
-  var dbMode = true; // xác minh danh tính chưa có nhà cung cấp: hồ sơ hiện "Chưa xác minh danh tính"
-  kyc = 'idle';
   var existing = LD.creatorProfile; // sửa lại hồ sơ đã có
   var taken = LD.creators.map(function (c) { return c.handle; }).filter(function (h) { return !existing || h !== existing.handle; });
   if (existing && !draft.name) {
@@ -90,31 +88,58 @@
     return ok;
   }
 
-  /* ---------- bước 2: KYC ---------- */
-  var kycBox = $('[data-kyc]');
-  var kycTimer;
+  /* ---------- bước 2: xác minh danh tính (Didit) ---------- */
+  var kycBox = $('[data-kyc]'), kycErr = $('#kyc-err');
+  var kycEnabled = Boolean(window.LIKENESS_BOOTSTRAP && window.LIKENESS_BOOTSTRAP.kycEnabled);
+  var KYC_VIEW = { verified: 'ok', pending: 'pending', in_review: 'pending', declined: 'retry', not_started: 'idle' };
   function paintKyc() {
     kycBox.setAttribute('data-kyc', kyc);
     $$('[data-kyc-view]', kycBox).forEach(function (v) { v.hidden = v.getAttribute('data-kyc-view') !== kyc; });
-    $('.ob-demo').hidden = true;
   }
-  $$('[data-kyc-start]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      if (dbMode) { L.toast('Xác minh danh tính chưa được kết nối. Hồ sơ sẽ hiển thị chưa xác minh.', { kind: 'error' }); return; }
-      $('#kyc-err').textContent = '';
-      kyc = 'pending';
-      paintKyc();
-      save(true);
-      clearTimeout(kycTimer);
-      kycTimer = setTimeout(function () { kyc = 'ok'; paintKyc(); save(true); L.toast('Đã xác minh danh tính'); }, 2600);
+  function applyStatus(status) {
+    kyc = KYC_VIEW[status] || 'idle';
+    paintKyc();
+  }
+  function startKyc(btn) {
+    kycErr.textContent = '';
+    L.btnLoading(btn, true);
+    save(true); // lưu nháp trước khi rời trang
+    L.api('POST', '/api/kyc/session').then(function (r) {
+      if (r.status === 'verified') { applyStatus('verified'); L.btnLoading(btn, false); return; }
+      if (!r.url) throw new Error(t('Không mở được trang xác minh.'));
+      location.href = r.url;
+    }).catch(function (e) {
+      L.btnLoading(btn, false);
+      kycErr.textContent = e.message || t('Không mở được trang xác minh.');
     });
-  });
-  $('[data-kyc-demo]').addEventListener('click', function () { clearTimeout(kycTimer); kyc = 'retry'; paintKyc(); });
-  if (!dbMode && kyc === 'pending') kycTimer = setTimeout(function () { kyc = 'ok'; paintKyc(); save(true); }, 1500);
+  }
+  function refreshKyc(btn) {
+    kycErr.textContent = '';
+    if (btn) L.btnLoading(btn, true);
+    return L.api('POST', '/api/kyc/refresh').then(function (r) {
+      applyStatus(r.status);
+      if (kyc === 'ok') L.toast('Đã xác minh danh tính');
+      else if (kyc === 'retry') kycErr.textContent = t('Chưa xác minh được. Thử lại với giấy tờ rõ nét hơn.');
+      else if (kyc === 'idle') kycErr.textContent = t('Bạn chưa bắt đầu xác minh.');
+    }).catch(function (e) {
+      kycErr.textContent = e.message;
+    }).then(function () { if (btn) L.btnLoading(btn, false); });
+  }
+  $$('[data-kyc-start]').forEach(function (b) { b.addEventListener('click', function () { startKyc(b); }); });
+  $$('[data-kyc-refresh]').forEach(function (b) { b.addEventListener('click', function () { refreshKyc(b); }); });
+
+  // Trạng thái ban đầu lấy từ máy chủ, không từ bản nháp trên trình duyệt.
+  kyc = !kycEnabled ? 'off' : (KYC_VIEW[(LD.creatorProfile && LD.creatorProfile.kycStatus) || 'not_started'] || 'idle');
   paintKyc();
+  // Trình duyệt quay về từ Didit: lấy kết quả mới nhất, rồi bỏ tham số khỏi URL.
+  if (L.params.get('kyc') === 'return') {
+    history.replaceState(null, '', location.pathname);
+    if (kycEnabled) refreshKyc();
+  }
   function validate2() {
-    if (dbMode || kyc === 'ok' || kyc === 'pending') return true;
-    $('#kyc-err').textContent = kyc === 'retry' ? t('Cần xác minh lại trước khi tiếp tục.') : t('Bắt đầu xác minh để tiếp tục.');
+    // Khi đã bật xác minh: phải bắt đầu, và không được ở trạng thái bị từ chối.
+    if (!kycEnabled || kyc === 'ok' || kyc === 'pending') return true;
+    kycErr.textContent = kyc === 'retry' ? t('Cần xác minh lại trước khi tiếp tục.') : t('Bắt đầu xác minh để tiếp tục.');
     return false;
   }
 

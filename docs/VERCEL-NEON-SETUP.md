@@ -35,6 +35,10 @@ Add these Environment Variables for Production, Preview, and Development as appr
 | `ESCROW_ADDRESS` | Địa chỉ contract LikenessEscrow trên Arc Testnet (`0x9244e2a72A6e4D7feC569F7F1D6E6C02eeE083F4`) |
 | `OPERATOR_PRIVATE_KEY` | Khóa ví vận hành của Likeness, dùng để ký `lockLicense`, `settleRender`, `closeLicense`. Server only; ví này cần USDC thử nghiệm để trả phí gas |
 | `ARC_RPC_URL` | RPC của Arc Testnet, mặc định `https://rpc.testnet.arc.io` |
+| `DIDIT_API_KEY` | Khóa API của Didit (cần quyền `write:sessions` và `read`). Server only |
+| `DIDIT_WORKFLOW_ID` | ID workflow KYC (User Verification) tạo trong Didit Console |
+| `DIDIT_WEBHOOK_SECRET` | Secret của webhook destination trong Didit Console. Server only |
+| `PUBLIC_URL` | Địa chỉ công khai của site, ví dụ `https://linkse-rho.vercel.app`, dùng làm callback sau khi xác minh |
 | `FEE_BPS` | Phí nền tảng theo basis points, mặc định `1000` (10%). Phải khớp với contract |
 
 `OPERATOR_PRIVATE_KEY` is a server secret. Never add it to source code, frontend variables, or chat. Run the migration again after changing the schema; it is idempotent.
@@ -52,3 +56,12 @@ All app data is read from Neon through the server. Account, roles, creator and b
 Brands fund the escrow contract (deposit); licenses lock funds on Arc when a creator approves; settlement and refunds run on Arc. Circle User-Controlled Wallets sign each user's transfers after a Google sign-in.
 
 Identity verification (KYC) is not connected: profiles show as unverified. Agent integration is available through the REST API described in `docs/AGENT-API.md`.
+
+## Xác minh danh tính (Didit)
+
+1. Trong Didit Console, tạo một workflow KYC (User Verification) và lấy `DIDIT_WORKFLOW_ID`.
+2. Tạo API key có quyền `write:sessions`, đặt vào `DIDIT_API_KEY`.
+3. Thêm webhook destination với URL `https://<tên-miền>/api/kyc/webhook`, copy secret vào `DIDIT_WEBHOOK_SECRET`. Không thể nhận webhook trên `localhost`; khi chạy local, bấm "Kiểm tra lại" để lấy kết quả.
+4. Nếu Didit yêu cầu danh sách domain cho callback, thêm domain của `PUBLIC_URL`.
+
+Likeness chỉ lưu trạng thái (`kyc_status`), không lưu ảnh giấy tờ hay video. Mã gửi cho Didit là mã nội bộ ngẫu nhiên, không chứa tên hay email.

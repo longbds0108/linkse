@@ -70,21 +70,27 @@
               </ul>
               <div class="row-flex" style="margin-top:20px">
                 <button class="btn btn-primary" type="button" data-kyc-start><span>Bắt đầu xác minh</span><svg viewBox="0 0 24 24" aria-hidden="true" style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5M19 5l-8 8"/><path d="M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/></svg></button>
-                <span class="hint">Mở trang của đối tác xác minh trong cửa sổ mới.</span>
+                <span class="hint">Bạn sẽ chuyển sang Didit, đối tác xác minh danh tính. Likeness chỉ nhận kết quả, không lưu ảnh giấy tờ hay video.</span>
               </div>
             </div>
             <div data-kyc-view="pending" hidden>
-              <div class="state"><span class="btn-spinner verify-spin" aria-hidden="true"></span><p class="state-title">Đang xác minh…</p><p class="state-text">Thường mất 1–2 phút. Bạn có thể sang bước tiếp theo, chúng tôi sẽ báo khi có kết quả.</p></div>
+              <div class="state"><span class="btn-spinner verify-spin" aria-hidden="true"></span><p class="state-title">Đang chờ kết quả</p><p class="state-text">Thường có trong 1–2 phút. Bạn có thể sang bước tiếp theo; chúng tôi sẽ báo khi có kết quả.</p></div>
+              <div class="row-flex" style="margin-top:16px;gap:14px;flex-wrap:wrap;justify-content:center">
+                <button class="btn btn-soft btn--plain btn-sm" type="button" data-kyc-refresh><span class="btn-label">Kiểm tra lại</span><span class="btn-spinner" aria-hidden="true"></span></button>
+                <button class="text-link" type="button" data-kyc-start>Mở lại trang xác minh</button>
+              </div>
             </div>
             <div data-kyc-view="ok" hidden>
               <div class="state state--ok"><div class="state-art" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><p class="state-title">Đã xác minh danh tính</p><p class="state-text">Hồ sơ của bạn sẽ có dấu “Đã xác minh”.</p></div>
             </div>
             <div data-kyc-view="retry" hidden>
-              <div class="state state--error"><div class="state-art" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5v4h-4"/></svg></div><p class="state-title">Cần làm lại</p><p class="state-text">Ảnh giấy tờ bị lóa nên không đọc được. Chụp lại ở nơi đủ sáng, đặt giấy tờ trên nền tối và không có bóng tay.</p>
+              <div class="state state--error"><div class="state-art" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5v4h-4"/></svg></div><p class="state-title">Cần làm lại</p><p class="state-text">Chưa xác minh được. Thử lại với giấy tờ còn hạn, ảnh rõ và đủ sáng.</p>
               <button class="btn btn-primary" type="button" data-kyc-start><span>Làm lại</span></button></div>
             </div>
-            <p class="err" id="kyc-err"></p>
-            <p class="hint ob-demo" hidden><button class="text-link" type="button" data-kyc-demo="retry" hidden></button></p>
+            <div data-kyc-view="off" hidden>
+              <div class="state"><p class="state-title">Chưa bật xác minh danh tính</p><p class="state-text">Máy chủ chưa kết nối dịch vụ xác minh. Hồ sơ của bạn sẽ hiển thị là chưa xác minh cho tới khi được bật.</p></div>
+            </div>
+            <p class="err" id="kyc-err" role="alert"></p>
           </div>
         </section>
 

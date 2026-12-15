@@ -14,6 +14,7 @@ const { createChain } = require('./server/chain');
 const { createCircle } = require('./server/circle');
 const { createMarket, MarketError } = require('./server/market');
 const { createData } = require('./server/data');
+const kyc = require('./server/kyc');
 
 const app = express();
 const port = Number(process.env.PORT || 8000);
@@ -34,6 +35,26 @@ if (!process.env.SESSION_SECRET) console.warn('SESSION_SECRET is temporary for t
 
 app.disable('x-powered-by');
 if (isProduction) app.set('trust proxy', 1);
+// Webhook Didit: nhận body thô để kiểm tra chữ ký, nên đặt trước express.json.
+app.post('/api/kyc/webhook', express.raw({ type: () => true, limit: '256kb' }), async (req, res) => {
+  try {
+    const check = kyc.verifyWebhook(req.body, req.headers, kyc.config().webhookSecret);
+    if (!check.ok) return res.status(401).json({ error: 'Invalid signature.' });
+    if (!db) return res.status(503).json({ error: 'Database unavailable.' });
+    let event;
+    try { event = JSON.parse(req.body.toString('utf8')); } catch (e) { return res.status(400).json({ error: 'Bad JSON.' }); }
+    if (event.webhook_type === 'status.updated' && event.session_id) {
+      const next = kyc.mapStatus(event.status);
+      if (next) {
+        await db.query('UPDATE creator_profiles SET kyc_status = $2, kyc_checked_at = NOW() WHERE kyc_session_id = $1 AND kyc_status <> $2', [String(event.session_id), next]);
+      }
+    }
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('kyc webhook failed:', error.message);
+    res.status(500).json({ error: 'Server error.' });
+  }
+});
 app.use(express.json({ limit: '256kb' }));
 
 /* ------------------------------------------------------------------ sessions */
@@ -117,6 +138,7 @@ app.get('/api/config', (_req, res) => {
     circleAppId: circle.appId,
     circleEnabled: circle.enabled,
     databaseEnabled: Boolean(db),
+    kycEnabled: kyc.enabled(),
     escrow: chain.escrow,
     chainId: chain.chainId,
     explorer: chain.explorer
@@ -137,7 +159,7 @@ app.get('/api/bootstrap.js', wrap(async (req, res) => {
         publicCreators: await data.publicCreators()
       }));
     }
-    return res.send(bootstrapScript(await data.forUser(req.session.user)));
+    return res.send(bootstrapScript({ ...(await data.forUser(req.session.user)), kycEnabled: kyc.enabled() }));
   } catch (error) {
     console.error('bootstrap failed', error.message);
     res.status(503);
@@ -378,6 +400,49 @@ app.delete('/api/profile/creator/photos', wrap(async (req, res) => {
   const rows = await db.query('DELETE FROM creator_reference_photos WHERE google_sub = $1 RETURNING id', [sub(req)]);
   await recordAudit(sub(req), 'photos.deleted', 'creator_profile', sub(req), { count: rows.length });
   res.json({ deleted: rows.length });
+}));
+
+/* ----------------------------------------------------- identity (Didit KYC) */
+const KYC_NOT_CONFIGURED = { error: 'Xác minh danh tính chưa được cấu hình trên máy chủ.', code: 'KYC_NOT_CONFIGURED' };
+app.post('/api/kyc/session', wrap(async (req, res) => {
+  if (!requireSignedIn(req, res) || !requireDatabase(res)) return;
+  if (!(await requireRole(req, res, 'creator'))) return;
+  if (!kyc.enabled()) return res.status(503).json(KYC_NOT_CONFIGURED);
+  const rows = await db.query('SELECT kyc_status, kyc_ref FROM creator_profiles WHERE google_sub = $1', [sub(req)]);
+  if (!rows[0]) return res.status(409).json({ error: 'Lưu hồ sơ creator trước khi xác minh.' });
+  if (rows[0].kyc_status === 'verified') return res.json({ status: 'verified' });
+  // Mã nội bộ ngẫu nhiên gửi cho Didit; không gửi tên, email hay ảnh của người dùng.
+  const ref = rows[0].kyc_ref || crypto.randomUUID();
+  if (!rows[0].kyc_ref) await db.query('UPDATE creator_profiles SET kyc_ref = $2 WHERE google_sub = $1', [sub(req), ref]);
+  const origin = (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  let session;
+  try {
+    session = await kyc.createSession({ vendorData: ref, callback: origin + '/creator/onboarding.html?kyc=return' });
+  } catch (error) {
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+  await db.query('UPDATE creator_profiles SET kyc_session_id = $2, kyc_status = $3, kyc_checked_at = NOW() WHERE google_sub = $1', [sub(req), String(session.session_id), 'pending']);
+  await recordAudit(sub(req), 'kyc.started', 'creator_profile', ref, {});
+  res.json({ url: session.url, status: 'pending' });
+}));
+
+app.post('/api/kyc/refresh', wrap(async (req, res) => {
+  if (!requireSignedIn(req, res) || !requireDatabase(res)) return;
+  if (!(await requireRole(req, res, 'creator'))) return;
+  if (!kyc.enabled()) return res.status(503).json(KYC_NOT_CONFIGURED);
+  const rows = await db.query('SELECT kyc_status, kyc_session_id FROM creator_profiles WHERE google_sub = $1', [sub(req)]);
+  const row = rows[0];
+  if (!row) return res.status(409).json({ error: 'Lưu hồ sơ creator trước khi xác minh.' });
+  if (!row.kyc_session_id || row.kyc_status === 'verified') return res.json({ status: row.kyc_status });
+  let decision;
+  try {
+    decision = await kyc.getDecision(row.kyc_session_id);
+  } catch (error) {
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+  const next = kyc.mapStatus(decision.status || (decision.decision && decision.decision.status));
+  if (next) await db.query('UPDATE creator_profiles SET kyc_status = $2, kyc_checked_at = NOW() WHERE google_sub = $1', [sub(req), next]);
+  res.json({ status: next || row.kyc_status });
 }));
 
 /* -------------------------------------------------------------------- Circle */
