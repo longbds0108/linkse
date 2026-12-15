@@ -6,7 +6,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'public');
 const extensions = new Set(['.html', '.css', '.js', '.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico']);
-const excluded = new Set(['.git', 'node_modules', 'public', 'db', 'scripts', '.vercel']);
+const excluded = new Set(['.git', 'node_modules', 'public', 'db', 'scripts', 'server', 'contracts', 'docs-private', '.vercel']);
 
 function copyTree(from, relative = '') {
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {

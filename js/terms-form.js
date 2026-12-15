@@ -23,10 +23,10 @@
       '<div class="form">' +
         '<div class="grid grid-2" style="gap:22px">' +
           '<div class="fld"><label for="' + p + '-price">Giá mỗi lần render</label>' +
-            '<div class="affix"><input class="input num" id="' + p + '-price" name="price" type="number" inputmode="decimal" min="5" max="10000" step="0.5" value="' + v.price + '" aria-describedby="' + p + '-price-hint ' + p + '-price-err"><span>USDC</span></div>' +
+            '<div class="affix"><input class="input num" id="' + p + '-price" name="price" type="number" inputmode="decimal" min="0.1" max="10000" step="any" value="' + v.price + '" aria-describedby="' + p + '-price-hint ' + p + '-price-err"><span>USDC</span></div>' +
             '<p class="hint" id="' + p + '-price-hint" data-market></p><p class="err" id="' + p + '-price-err"></p></div>' +
           '<div class="fld"><span class="label" id="' + p + '-net-l">Bạn thực nhận mỗi lần</span>' +
-            '<p class="tf-net num" aria-labelledby="' + p + '-net-l" data-net></p><p class="hint">Sau khi trừ phí nền tảng 10%.</p></div>' +
+            '<p class="tf-net num" aria-labelledby="' + p + '-net-l" data-net></p><p class="hint">' + esc(t('Sau khi trừ phí nền tảng {p}.', { p: L.fmt.pct(LD.FEE) })) + '</p></div>' +
         '</div>' +
 
         '<fieldset><legend>Ngành hàng được phép</legend>' +
@@ -92,7 +92,7 @@
     }
     function validate() {
       var g = get(), ok = true;
-      ok = setErr('price', g.price < 5 ? 'Giá tối thiểu là 5 USDC.' : g.price > 10000 ? 'Giá tối đa là 10.000 USDC.' : '', price) && ok;
+      ok = setErr('price', g.price < 0.1 ? 'Giá tối thiểu là 0,1 USDC.' : g.price > 10000 ? 'Giá tối đa là 10.000 USDC.' : '', price) && ok;
       ok = setErr('cat', g.categories.length ? '' : 'Chọn ít nhất một ngành hàng.') && ok;
       ok = setErr('ch', g.channels.length ? '' : 'Chọn ít nhất một kênh phát.') && ok;
       ok = setErr('renders', g.maxRenders < 1 || g.maxRenders > 100 ? 'Nhập số từ 1 đến 100.' : '', renders) && ok;

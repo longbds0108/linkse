@@ -10,27 +10,31 @@
   LD.categories.forEach(function (c) { opt(fCat, c.id, t(c.label)); });
   LD.channels.forEach(function (c) { opt(fCh, c.id, t(c.label)); });
   Object.keys(LD.countries).forEach(function (k) { opt(fCountry, k, L.country(k)); });
-  fCat.value = brand.category; // gợi ý: ngành hàng của nhãn hàng
+  if (LD.categories.some(function (c) { return c.id === brand.category; })) fCat.value = brand.category; // gợi ý: ngành hàng của nhãn hàng
 
   function list() {
     var s = q.value.trim().toLowerCase();
     var min = parseFloat(fMin.value), max = parseFloat(fMax.value);
     var out = LD.creators.filter(function (c) {
+      if (c.handle === LD.me.creator || !c.isPublic) return false;
       if (s && (c.name + ' ' + t(c.bio)).toLowerCase().indexOf(s) < 0) return false;
       if (fCat.value && c.categories.indexOf(fCat.value) < 0) return false;
       if (fCh.value && c.channels.indexOf(fCh.value) < 0) return false;
       if (!isNaN(min) && c.price < min) return false;
       if (!isNaN(max) && c.price > max) return false;
       if (fCountry.value && c.country !== fCountry.value) return false;
-      if (fSpeed.value && c.avgHours > +fSpeed.value) return false;
+      if (fSpeed.value && (c.avgHours == null || c.avgHours > +fSpeed.value)) return false;
       return true;
     });
     var k = fSort.value;
+    // creators with no history yet sort after those with real numbers
+    function hrs(c) { return c.avgHours == null ? 1e6 : c.avgHours; }
+    function apr(c) { return c.approval == null ? -1 : c.approval; }
     out.sort(function (a, b) {
       if (k === 'price') return a.price - b.price;
-      if (k === 'speed') return a.avgHours - b.avgHours;
-      if (k === 'approval') return b.approval - a.approval;
-      return (b.approval * 100 - b.avgHours) - (a.approval * 100 - a.avgHours);
+      if (k === 'speed') return hrs(a) - hrs(b);
+      if (k === 'approval') return apr(b) - apr(a);
+      return (apr(b) * 100 - Math.min(hrs(b), 200) + b.completed) - (apr(a) * 100 - Math.min(hrs(a), 200) + a.completed);
     });
     return out;
   }
@@ -40,7 +44,7 @@
     return '<button class="panel creator-card" type="button" data-h="' + c.handle + '" aria-haspopup="dialog">' +
       '<span class="cc-top">' + L.ava(c.name, null, false, c.avatar) + '<span class="li-main"><span class="cc-name" translate="no">' + esc(c.name) + '</span><span class="verified">' + L.icon(c.kycStatus === 'verified' ? 'shield' : 'info') + esc(t(c.kycStatus === 'verified' ? 'Đã xác minh' : 'Chưa xác minh danh tính')) + ' · ' + esc(L.country(c.country)) + '</span></span></span>' +
       '<span class="chips">' + c.categories.slice(0, 3).map(function (x) { return '<span class="chip chip--static">' + esc(L.catLabel(x)) + '</span>'; }).join('') + (c.categories.length > 3 ? '<span class="chip chip--static">+' + (c.categories.length - 3) + '</span>' : '') + '</span>' +
-      '<span class="cc-meta"><span><strong>' + fmt.usdc(c.price) + '</strong><span>' + esc(t('USDC / render')) + '</span></span><span><strong>' + fmt.pct(c.approval) + '</strong><span>' + esc(t('Tỉ lệ duyệt')) + '</span></span><span><strong>' + esc(t('{h} giờ', { h: c.avgHours })) + '</strong><span>' + esc(t('Duyệt trung bình')) + '</span></span></span>' +
+      '<span class="cc-meta"><span><strong>' + fmt.usdc(c.price) + '</strong><span>' + esc(t('USDC / render')) + '</span></span><span><strong>' + fmt.pct(c.approval) + '</strong><span>' + esc(t('Tỉ lệ duyệt')) + '</span></span><span><strong>' + esc(fmt.hours(c.avgHours)) + '</strong><span>' + esc(t('Duyệt trung bình')) + '</span></span></span>' +
       '</button>';
   }
 
@@ -65,8 +69,8 @@
   L.region(resultsEl, {
     skeleton: 'cards', n: 6,
     load: function () { return list(); },
-    isEmpty: function () { return false; },
-    empty: { icon: 'search', title: 'Chưa có creator nào', text: 'Danh sách creator đang được cập nhật. Thử lại sau ít phút.' },
+    isEmpty: function (d) { return !LD.creators.some(function (c) { return c.handle !== LD.me.creator && c.isPublic; }); },
+    empty: { icon: 'search', title: 'Chưa có creator nào', text: 'Chưa có creator nào bật hồ sơ công khai. Danh sách sẽ hiện ngay khi có người đăng ký.' },
     render: function () { paint(); var h = L.params.get('c'); if (h) openCreator(h); }
   });
 
@@ -82,7 +86,7 @@
       '<p class="dlg-text">' + esc(t(c.bio)) + '</p>' +
       '<div class="stats sheet-stats">' +
         '<div class="well stat"><p class="micro">' + esc(t('Giá mỗi render')) + '</p><p class="stat-value">' + fmt.usdc(c.price) + '<small>USDC</small></p></div>' +
-        '<div class="well stat"><p class="micro">' + esc(t('Duyệt trung bình')) + '</p><p class="stat-value">' + c.avgHours + '<small>' + esc(t('giờ')) + '</small></p></div>' +
+        '<div class="well stat"><p class="micro">' + esc(t('Duyệt trung bình')) + '</p><p class="stat-value">' + (c.avgHours == null ? '—' : c.avgHours + '<small>' + esc(t('giờ')) + '</small>') + '</p></div>' +
       '</div>' +
       '<div><p class="micro" style="margin-bottom:10px">' + esc(t('Ngành hàng được phép')) + '</p><div class="chips">' + c.categories.map(function (x) { return '<span class="chip chip--static">' + L.icon(L.catIcon(x)) + esc(L.catLabel(x)) + '</span>'; }).join('') + '</div></div>' +
       '<dl class="kv">' +
@@ -109,7 +113,7 @@
         '<div class="fld"><label for="pp-purpose">Mục đích sử dụng</label><input class="input" id="pp-purpose" maxlength="80" placeholder="Ví dụ: Chiến dịch kem chống nắng mùa hè"><p class="err" id="pp-purpose-err"></p></div>' +
         '<div class="grid grid-2" style="gap:18px">' +
           '<div class="fld"><label for="pp-cat">Ngành hàng</label><select class="select" id="pp-cat">' + LD.categories.map(function (x) { return '<option value="' + x.id + '"' + (x.id === brand.category ? ' selected' : '') + '>' + esc(x.label) + '</option>'; }).join('') + '</select><p class="err" id="pp-cat-err"></p></div>' +
-          '<div class="fld"><label for="pp-agent">Agent đề xuất</label><select class="select" id="pp-agent">' + (agents.length ? agents.map(function (a) { return '<option value="' + a.id + '" translate="no">' + esc(a.name) + '</option>'; }).join('') : '<option value="">' + esc('Không có agent đang bật') + '</option>') + '</select></div>' +
+          '<div class="fld"><label for="pp-agent">Đề xuất dưới tên</label><select class="select" id="pp-agent"><option value="">' + esc(brand.name) + '</option>' + agents.map(function (a) { return '<option value="' + esc(a.id) + '" translate="no">' + esc(a.name) + ' · ' + esc(t('còn {m}', { m: fmt.money(Math.max(0, a.limit - a.used)) })) + '</option>'; }).join('') + '</select></div>' +
         '</div>' +
         '<fieldset><legend>Kênh phát</legend><div class="chips">' + LD.channels.map(function (x) { return '<label class="check-tile check-tile--chip"><input type="checkbox" name="pp-ch" value="' + x.id + '"' + (x.id === 'social' ? ' checked' : '') + '><span>' + esc(x.label) + '</span></label>'; }).join('') + '</div><p class="err" id="pp-ch-err"></p></fieldset>' +
         '<div class="grid grid-2" style="gap:18px">' +
@@ -147,9 +151,15 @@
       $('[data-total]', sheetBody).innerHTML = esc(fmt.usdc(total)) + '<small>USDC</small>';
       $('[data-total-note]', sheetBody).textContent = t('{r} lần × {p}. Chỉ trả khi creator duyệt và quảng cáo hoàn tất.', { r: v.renders, p: fmt.money(c.price) });
       var warn = $('[data-balance-warn]', sheetBody);
-      warn.innerHTML = total > LD.brandWallet.free
-        ? '<div class="banner banner--warn"><span class="banner-ico">' + L.icon('alert') + '</span><div><strong>' + esc(t('Số dư không đủ')) + '</strong>' + esc(t('Cần thêm {m} trong số dư tự do trước khi creator duyệt.', { m: fmt.money(total - LD.brandWallet.free) })) + '</div><a class="text-link" href="index.html#wallet">' + esc(t('Nạp tiền')) + '</a></div>' : '';
-      return ok && total <= LD.brandWallet.free;
+      var W = LD.brandWallet;
+      var agent = LD.agents.filter(function (a) { return a.id === v.agent; })[0];
+      var agentLeft = agent ? agent.limit - agent.used : Infinity;
+      var msg = !W.address ? ['Chưa kết nối ví Circle', 'Kết nối ví và nạp tiền trước khi gửi đề xuất.', 'Kết nối ví']
+        : total > W.free + 1e-9 ? ['Số dư không đủ', t('Cần thêm {m} trong số dư tự do trước khi creator duyệt.', { m: fmt.money(total - W.free) }), 'Nạp tiền']
+        : total > agentLeft + 1e-9 ? ['Vượt hạn mức agent', t('Agent này chỉ còn {m}. Chọn agent khác hoặc tăng hạn mức.', { m: fmt.money(Math.max(0, agentLeft)) }), ''] : null;
+      warn.innerHTML = msg
+        ? '<div class="banner banner--warn"><span class="banner-ico">' + L.icon('alert') + '</span><div><strong>' + esc(t(msg[0])) + '</strong>' + esc(t(msg[1])) + '</div>' + (msg[2] ? '<a class="text-link" href="index.html#wallet">' + esc(t(msg[2])) + '</a>' : '') + '</div>' : '';
+      return ok && !msg;
     }
     f.addEventListener('input', live);
     f.addEventListener('change', live);
@@ -163,18 +173,18 @@
       if (!live() || !okP) { var bad = sheetBody.querySelector('[aria-invalid="true"]'); if (bad) bad.focus(); return; }
       var btn = f.querySelector('[type=submit]');
       L.btnLoading(btn, true);
-      setTimeout(function () {
-        var agent = LD.agents.filter(function (a) { return a.id === v.agent; })[0];
-        var lic = { id: 'LIC-' + (2060 + Math.floor(Math.random() * 900)), creator: c.handle, brand: brand.id, agent: agent ? agent.name : brand.name, purpose: v.purpose,
-          category: v.cat, channels: v.ch, renders: v.renders, used: 0, price: c.price, days: v.days, status: 'pending', proposedAt: Date.now(), termsVersion: c.termsVersion };
-        LD.licenses.push(lic);
-        L.pushDemo('newLicenses', lic);
+      L.api('POST', '/api/licenses', { creator: c.handle, purpose: v.purpose, category: v.cat, channels: v.ch, renders: v.renders, days: v.days, agentId: v.agent || null }).then(function (res) {
+        var lic = res.license;
+        LD.licenses.unshift(lic);
         L.html(sheetBody,
           '<div class="dlg-head"><span></span><button class="icon-btn icon-btn--sm" type="button" data-close aria-label="Đóng">' + L.icon('x') + '</button></div>' +
           L.emptyState({ kind: 'ok', icon: 'check', title: 'Đã gửi đề xuất', text: t('{n} có 72 giờ để duyệt. Chúng tôi sẽ báo bạn ngay khi có phản hồi.', { n: c.name }) }) +
-          '<dl class="kv well" style="padding:6px 18px"><div><dt>' + esc(t('Mã giấy phép')) + '</dt><dd translate="no">' + lic.id + '</dd></div><div><dt>' + esc(t('Tổng tiền sẽ được giữ')) + '</dt><dd class="num">' + fmt.money(lic.renders * lic.price) + '</dd></div><div><dt>' + esc(t('Hạn duyệt')) + '</dt><dd>' + fmt.dateTime(lic.proposedAt + LD.REVIEW_WINDOW) + '</dd></div></dl>' +
+          '<dl class="kv well" style="padding:6px 18px"><div><dt>' + esc(t('Mã giấy phép')) + '</dt><dd translate="no">' + esc(lic.id) + '</dd></div><div><dt>' + esc(t('Tổng tiền sẽ được giữ')) + '</dt><dd class="num">' + fmt.money(lic.renders * lic.price) + '</dd></div><div><dt>' + esc(t('Hạn duyệt')) + '</dt><dd>' + fmt.dateTime(lic.proposedAt + LD.REVIEW_WINDOW) + '</dd></div></dl>' +
           '<div class="dlg-actions"><a class="btn btn-soft btn--plain" href="campaigns.html">' + esc(t('Xem chiến dịch')) + '</a><button class="btn btn-primary" type="button" data-close>' + esc(t('Tìm thêm creator')) + '</button></div>');
-      }, 1000);
+      }, function (er) {
+        L.btnLoading(btn, false);
+        L.toast(er.message, { kind: 'error', duration: 6000 });
+      });
     });
   }
 })();

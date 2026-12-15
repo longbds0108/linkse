@@ -115,7 +115,9 @@
     usdc: function (n) { return nf2.format(n); },
     money: function (n) { return nf2.format(n) + ' USDC'; },
     int: function (n) { return nf0.format(n); },
-    pct: function (n) { return Math.round(n * 100) + '%'; },
+    pct: function (n) { return n == null || !isFinite(n) ? '—' : Math.round(n * 100) + '%'; },
+    // average review time; null until the creator has decided at least one proposal
+    hours: function (n) { return n == null ? '—' : t('{h} giờ', { h: n }); },
     date: function (ts) { return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(ts); },
     dm: function (ts) { return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit' }).format(ts); },
     time: function (ts) { return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false }).format(ts); },
@@ -140,45 +142,51 @@
   };
 
   /* ======================================================================
-     Demo persistence: decisions made in the prototype survive page changes
+     Server data: every change goes through the API; the reply updates LD
      ====================================================================== */
-  var DEMO_KEY = 'likeness-demo-v1';
-  var databaseAccount = Boolean(window.LIKENESS_BOOTSTRAP && window.LIKENESS_BOOTSTRAP.databaseEnabled && window.LIKENESS_BOOTSTRAP.authenticated && window.LIKENESS_BOOTSTRAP.role);
-  var demo = databaseAccount ? {} : (function () { try { return JSON.parse(localStorage.getItem(DEMO_KEY)) || {}; } catch (e) { return {}; } })();
-  function saveDemo() { if (databaseAccount) return; try { localStorage.setItem(DEMO_KEY, JSON.stringify(demo)); } catch (e) {} }
-  function applyDemo() {
-    ['licenses', 'ads', 'agents'].forEach(function (kind) {
-      var map = demo[kind] || {};
-      Object.keys(map).forEach(function (id) {
-        var item = LD[kind].filter(function (x) { return x.id === id; })[0];
-        if (item) Object.assign(item, map[id]);
-      });
-    });
-    (demo.newAgents || []).forEach(function (a) { if (!LD.agents.some(function (x) { return x.id === a.id; })) LD.agents.unshift(a); });
-    (demo.deletedAgents || []).forEach(function (id) { LD.agents = LD.agents.filter(function (x) { return x.id !== id; }); });
-    (demo.newLicenses || []).forEach(function (l) { if (!LD.license(l.id)) LD.licenses.push(l); });
-    (demo.withdrawals || []).forEach(function (w) { if (!LD.withdrawals.some(function (x) { return x.id === w.id; })) LD.withdrawals.unshift(w); });
-    if (demo.terms) Object.assign(LD.creator(LD.me.creator), demo.terms);
-    if (demo.brandFree != null) LD.brandWallet.free = demo.brandFree;
-    var googleSub = null, accountProfile = null;
-    try {
-      googleSub = localStorage.getItem('likeness-google-sub');
-      if (googleSub && !databaseAccount) accountProfile = JSON.parse(localStorage.getItem('likeness-creator-profile:' + googleSub) || 'null');
-    } catch (e) {}
-    if (accountProfile) Object.assign(LD.creator(LD.me.creator), accountProfile);
-    else if (!googleSub && demo.profile) Object.assign(LD.creator(LD.me.creator), demo.profile);
-  }
+  // Merge a fresh object from the server into LD (adds it when it is new).
   function patch(kind, id, obj) {
-    demo[kind] = demo[kind] || {};
-    demo[kind][id] = Object.assign(demo[kind][id] || {}, obj);
-    saveDemo();
-    var item = LD[kind].filter(function (x) { return x.id === id; })[0];
+    var list = LD[kind];
+    var item = list.filter(function (x) { return x.id === id; })[0];
     if (item) Object.assign(item, obj);
+    else list.unshift(Object.assign({ id: id }, obj));
+    return item || list[0];
   }
-  function setDemo(key, value) { demo[key] = value; saveDemo(); }
-  function pushDemo(key, value) { demo[key] = demo[key] || []; demo[key].push(value); saveDemo(); }
-  function resetDemo() { try { localStorage.removeItem(DEMO_KEY); localStorage.removeItem('likeness-notif-read'); localStorage.removeItem('likeness-onboarding'); } catch (e) {} }
-  applyDemo();
+  /*
+   * api(method, path, body, opts) → Promise<json>. body: object (JSON) | Blob/File (raw upload).
+   * Rejects with an Error whose message is the server's Vietnamese text (pages pass it to toast()).
+   */
+  function api(method, path, body, opts) {
+    opts = opts || {};
+    var init = { method: method, credentials: 'same-origin', headers: {} };
+    if (body instanceof Blob) { init.body = body; init.headers['Content-Type'] = body.type || 'application/octet-stream'; }
+    else if (body !== undefined && body !== null) { init.body = JSON.stringify(body); init.headers['Content-Type'] = 'application/json'; }
+    return fetch(path, init).then(function (res) {
+      if (res.status === 204) return {};
+      return res.text().then(function (text) {
+        var json = {};
+        try { json = text ? JSON.parse(text) : {}; } catch (e) { json = {}; }
+        if (!res.ok) {
+          var err = new Error(json.error || (res.status === 413 ? 'File quá lớn (tối đa 3,5 MB).' : 'Máy chủ gặp lỗi. Vui lòng thử lại.'));
+          err.status = res.status;
+          err.code = json.code || '';
+          if (res.status === 401 && !opts.allowSignedOut) {
+            location.href = BASE + 'login.html?next=' + encodeURIComponent(location.pathname.replace(/^\/+/, '') + location.search);
+          }
+          throw err;
+        }
+        return json;
+      });
+    }, function () {
+      throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    });
+  }
+  function logout() {
+    return api('POST', '/api/auth/logout', {}, { allowSignedOut: true }).catch(function () {}).then(function () {
+      try { sessionStorage.clear(); } catch (e) {}
+      location.href = BASE + 'login.html';
+    });
+  }
 
   /* ======================================================================
      Icons
@@ -272,44 +280,35 @@
   function chList(ids) { return ids.map(chLabel).join(', '); }
   function country(code) { return t(LD.countries[code] || code); }
 
-  /* ---------- Ad artwork ---------- */
-  var artN = 0;
-  var PRODUCTS = {
-    bottle: '<rect x="262" y="262" width="76" height="168" rx="22" fill="url(#p{i})"/><rect x="284" y="226" width="32" height="44" rx="8" fill="#c9ccd3"/><rect x="274" y="318" width="52" height="56" rx="10" fill="#f6f6f8" opacity=".75"/>',
-    jar: '<rect x="246" y="334" width="118" height="92" rx="24" fill="url(#p{i})"/><rect x="240" y="310" width="130" height="32" rx="12" fill="#c9ccd3"/>',
-    tote: '<path d="M240 318h120l14 118H226z" fill="url(#p{i})"/><path d="M268 320c0-46 64-46 64 0" fill="none" stroke="#b7bac2" stroke-width="10" stroke-linecap="round"/>',
-    suitcase: '<rect x="244" y="276" width="116" height="158" rx="18" fill="url(#p{i})"/><path d="M282 276v-28h40v28" fill="none" stroke="#b7bac2" stroke-width="10"/><path d="M272 300v108M332 300v108" stroke="#d3d5db" stroke-width="6"/>',
-    cup: '<path d="M250 300h104l-12 130h-80z" fill="url(#p{i})"/><rect x="242" y="284" width="120" height="22" rx="10" fill="#c9ccd3"/><path d="M296 284v-34" stroke="#b7bac2" stroke-width="8" stroke-linecap="round"/>',
-    bowl: '<path d="M226 350h160a80 70 0 0 1-160 0z" fill="url(#p{i})"/><path d="M276 330c0-14 12-18 12-32M306 330c0-14 12-18 12-32" fill="none" stroke="#c9ccd3" stroke-width="6" stroke-linecap="round"/>',
-    phone: '<rect x="258" y="248" width="92" height="184" rx="18" fill="#2a2a2f"/><rect x="266" y="262" width="76" height="152" rx="10" fill="url(#p{i})"/>'
-  };
-  function adArt(scene, opts) {
+  /* ---------- Ad media: the real file the brand uploaded ----------
+     adArt(ad, { thumb, preview, format, label }) — preview adds the watermark overlay
+     while the creator has not approved yet. Files are served only to the two parties. */
+  function adArt(a, opts) {
     opts = opts || {};
-    var i = ++artN;
-    var ar = { '4:5': '4 / 5', '1:1': '1', '9:16': '9 / 16', '16:9': '16 / 9' }[opts.format || '4:5'];
-    var svg = '<svg class="ad-scene" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      '<defs><radialGradient id="s' + i + '" cx=".4" cy=".35"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6d8de"/></radialGradient>' +
-      '<linearGradient id="k' + i + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f3f5"/><stop offset="1" stop-color="#c3c6ce"/></linearGradient>' +
-      '<linearGradient id="p' + i + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbfbfc"/><stop offset="1" stop-color="#cfd2d8"/></linearGradient></defs>' +
-      '<circle cx="300" cy="130" r="112" fill="url(#s' + i + ')"/>' +
-      '<ellipse cx="200" cy="470" rx="240" ry="40" fill="#d5d7dc" opacity=".6"/>' +
-      '<path d="M40 500c10-118 64-168 130-168s120 50 130 168z" fill="url(#k' + i + ')"/>' +
-      '<rect x="148" y="262" width="44" height="80" rx="20" fill="#d9dbe0"/>' +
-      '<ellipse cx="170" cy="196" rx="60" ry="74" fill="url(#k' + i + ')"/>' +
-      '<path d="M108 190c-4-62 36-96 72-92 44 4 64 42 52 96-10-34-34-54-64-56-28 0-52 20-60 52z" fill="#a9adb6"/>' +
-      (PRODUCTS[scene] || PRODUCTS.bottle).replace(/\{i\}/g, i) +
-      '</svg>';
+    a = a || {};
+    var ar = { '4:5': '4 / 5', '1:1': '1', '9:16': '9 / 16', '16:9': '16 / 9' }[opts.format || a.format || '4:5'] || '4 / 5';
+    var src = a.fileUrl || '';
+    var media;
+    if (!src) media = '<span class="ad-missing">' + icon('image') + '</span>';
+    else if (/^video\//.test(a.mime || '')) {
+      media = opts.thumb
+        ? '<span class="ad-missing">' + icon('film') + '</span>'
+        : '<video class="ad-media" src="' + esc(src) + '" ' + (opts.preview ? 'muted loop autoplay playsinline' : 'controls playsinline') + ' preload="metadata"></video>';
+    } else media = '<img class="ad-media" src="' + esc(src) + '" alt="" loading="lazy" decoding="async" draggable="false">';
     var wm = '';
     if (opts.preview) {
       var unit = (t('BẢN XEM TRƯỚC') + ' · LIKENESS    ');
       var line = new Array(6).join(unit);
       wm = new Array(18).join(line + '\n');
     }
-    var label = opts.label || t('Ảnh minh họa quảng cáo');
+    var label = opts.label || t('File quảng cáo');
     return '<div class="ad-art' + (opts.preview ? ' is-preview' : '') + (opts.thumb ? ' ad-art--thumb' : '') + '" style="--ar:' + (opts.thumb ? '1' : ar) + '"' +
-      (wm ? ' data-wm="' + esc(wm) + '"' : '') + ' role="img" aria-label="' + esc(label) + '">' + svg +
-      (opts.caption && !opts.thumb ? '<p class="ad-copy">' + esc(t(opts.caption)) + '</p>' : '') +
+      (wm ? ' data-wm="' + esc(wm) + '"' : '') + ' role="img" aria-label="' + esc(label) + '"' + (opts.preview ? ' oncontextmenu="return false"' : '') + '>' + media +
       (opts.preview && !opts.thumb ? '<span class="ad-badge">' + esc(t('Bản xem trước')) + '</span>' : '') + '</div>';
+  }
+  function txLink(hash, label) {
+    if (!hash) return '';
+    return '<a class="text-link" href="' + esc(LD.txUrl(hash)) + '" target="_blank" rel="noopener"><span translate="no">' + esc(label || fmt.short(hash)) + '</span>' + icon('external', ' style="width:14px;height:14px"') + '</a>';
   }
 
   /* ======================================================================
@@ -319,8 +318,16 @@
   var shell = body.getAttribute('data-shell');
   var pageId = body.getAttribute('data-page');
   var bootstrap = window.LIKENESS_BOOTSTRAP || {};
+  var requiresAccount = shell === 'creator' || shell === 'brand' || shell === 'settings' || (shell === 'flow' && (pageId === 'onboarding' || pageId === 'brand-onboarding'));
+  if (requiresAccount && (bootstrap.error || !bootstrap.databaseEnabled)) {
+    // the account data could not be loaded: say so instead of showing an empty dashboard
+    body.innerHTML = '<main class="container" id="content" style="padding:12vh 0;max-width:560px">' +
+      '<p class="micro">Likeness</p><h1 class="h2" style="margin:12px 0">' + esc(t('Không tải được dữ liệu tài khoản')) + '</h1>' +
+      '<p class="lead">' + esc(t(bootstrap.databaseEnabled ? 'Máy chủ đang bận hoặc mất kết nối cơ sở dữ liệu. Dữ liệu của bạn vẫn an toàn.' : 'Máy chủ chưa được cấu hình cơ sở dữ liệu (DATABASE_URL).')) + '</p>' +
+      '<p style="margin-top:24px"><a class="btn btn-primary" href="">' + esc(t('Thử lại')) + '</a></p></main>';
+    return;
+  }
   if (bootstrap.databaseEnabled) {
-    var requiresAccount = shell === 'creator' || shell === 'brand' || shell === 'settings' || (shell === 'flow' && (pageId === 'onboarding' || pageId === 'brand-onboarding'));
     if (requiresAccount) {
       var nextPath = location.pathname.replace(/^\/+/, '') + location.search + location.hash;
       var accountRole = bootstrap.role;
@@ -340,12 +347,7 @@
       }
     }
   }
-  var role = shell === 'creator' || shell === 'brand' ? shell : (function () {
-    var q = params.get('role');
-    if (q === 'creator' || q === 'brand') return q;
-    try { return localStorage.getItem('likeness-role') || 'creator'; } catch (e) { return 'creator'; }
-  })();
-  if (shell === 'creator' || shell === 'brand') { try { localStorage.setItem('likeness-role', shell); } catch (e) {} }
+  var role = shell === 'creator' || shell === 'brand' ? shell : (bootstrap.role === 'brand' ? 'brand' : 'creator');
 
   function creatorPending() {
     var mine = LD.licenses.filter(function (l) { return l.creator === LD.me.creator; });
@@ -401,9 +403,10 @@
       return '<li><a class="side-link" href="' + url(n.href) + '"' + (n.id === pageId ? ' aria-current="page"' : '') + '>' + icon(n.icon) +
         '<span>' + esc(n.label) + '</span>' + (c ? '<span class="count" aria-label="' + esc(t('{n} mục chờ', { n: c })) + '">' + c + '</span>' : '') + '</a></li>';
     }
+    var mine = role === 'creator' ? LD.creator(LD.me.creator) : LD.brands[LD.me.brand];
     var who = role === 'creator'
-      ? { name: LD.creator(LD.me.creator).name, sub: '@' + LD.me.creator, avatar: LD.creator(LD.me.creator).avatar }
-      : { name: LD.brands[LD.me.brand].name, sub: LD.me.brandUser };
+      ? { name: mine ? mine.name : LD.me.name, sub: '@' + LD.me.creator, avatar: mine ? mine.avatar : '' }
+      : { name: mine ? mine.name : LD.me.name, sub: LD.me.brandUser };
 
     var aside = document.createElement('aside');
     aside.className = 'sidebar';
@@ -412,10 +415,10 @@
       '<p class="micro side-caption">' + esc(nav.caption) + '</p><nav aria-label="' + esc(nav.caption) + '"><ul class="side-list">' + nav.main.map(sideItem).join('') + '</ul></nav>' +
       '<p class="micro side-caption">Tài khoản</p><ul class="side-list">' + nav.account.map(sideItem).join('') + '</ul>' +
       '<div class="side-foot"><div class="user-chip">' + ava(who.name, 'sm', role === 'brand', who.avatar) + '<div style="min-width:0"><strong translate="no">' + esc(who.name) + '</strong><small translate="no">' + esc(who.sub) + '</small></div></div>' +
-      '<a class="text-link" href="' + url('login.html') + '">' + icon('logout', ' style="width:15px;height:15px"') + '<span>Đăng xuất</span></a></div>';
+      '<button class="text-link" type="button" data-logout style="border:0;background:none;cursor:pointer;padding:0;font:inherit">' + icon('logout', ' style="width:15px;height:15px"') + '<span>Đăng xuất</span></button></div>';
 
     var balance = role === 'creator'
-      ? { label: 'Số dư', value: LD.creatorBalance(LD.me.creator), href: 'creator/earnings.html' }
+      ? { label: 'Số dư', value: LD.creatorBalance(), href: 'creator/earnings.html' }
       : { label: 'Số dư tự do', value: LD.brandWallet.free, href: 'brand/index.html#wallet' };
 
     var header = document.createElement('header');
@@ -450,6 +453,7 @@
     body.insertBefore(aside, body.firstChild);
     body.insertBefore(skip, body.firstChild);
     body.appendChild(bottom);
+    aside.querySelector('[data-logout]').addEventListener('click', function () { logout(); });
     initNotifications();
   }
 
@@ -540,15 +544,20 @@
     window.matchMedia('(min-width: 861px)').addEventListener('change', function (m) { if (m.matches) setMenu(false); });
   }
 
-  /* ---------- Notification centre ---------- */
-  var READ_KEY = 'likeness-notif-read';
-  function readSet() { try { return JSON.parse(localStorage.getItem(READ_KEY)) || []; } catch (e) { return []; } }
+  /* ---------- Notification centre (stored on the server) ---------- */
+  // text is a Vietnamese template; {m} is a raw USDC amount formatted here, other vars are inserted as-is
+  function notifText(n) {
+    var v = Object.assign({}, n.vars || {});
+    if (v.m != null && v.m !== '') v.m = fmt.money(Number(v.m));
+    if (v.r) v.r = t(v.r);
+    return t(n.text, v);
+  }
   function initNotifications() {
     var btn = $('[data-notif-btn]');
     var pop = $('#notif-pop');
     var countEl = $('[data-bell-count]');
     var list = LD.notifications[role] || [];
-    function unread() { var r = readSet(); return list.filter(function (n) { return n.unread && r.indexOf(n.id) < 0; }); }
+    function unread() { return list.filter(function (n) { return n.unread; }); }
     function paintCount() {
       var n = unread().length;
       countEl.hidden = !n;
@@ -556,12 +565,10 @@
       btn.setAttribute('aria-label', n ? t('Thông báo, {n} chưa đọc', { n: n }) : t('Thông báo'));
     }
     function render() {
-      var r = readSet();
       var today = list.filter(function (n) { return LD.NOW - n.at < LD.D; });
       var older = list.filter(function (n) { return LD.NOW - n.at >= LD.D; });
       function item(n) {
-        var isUnread = n.unread && r.indexOf(n.id) < 0;
-        return '<a class="notif' + (isUnread ? ' is-unread' : '') + '" href="' + url(n.href) + '" data-nid="' + n.id + '"><span>' + esc(t(n.text)) + '</span><small>' + fmt.rel(n.at) + '</small></a>';
+        return '<a class="notif' + (n.unread ? ' is-unread' : '') + '" href="' + url(n.href || (role + '/index.html')) + '" data-nid="' + esc(n.id) + '"><span>' + esc(notifText(n)) + '</span><small>' + fmt.rel(n.at) + '</small></a>';
       }
       pop.innerHTML = '<div class="pop-head"><h2>' + esc(t('Thông báo')) + '</h2>' +
         (unread().length ? '<button class="text-link" type="button" data-read-all style="border:0;background:none;cursor:pointer">' + esc(t('Đánh dấu đã đọc')) + '</button>' : '') + '</div>' +
@@ -579,11 +586,18 @@
       e.stopPropagation();
       var all = e.target.closest('[data-read-all]');
       var one = e.target.closest('[data-nid]');
-      var r = readSet();
-      if (all) { list.forEach(function (n) { if (r.indexOf(n.id) < 0) r.push(n.id); }); }
-      else if (one && r.indexOf(one.dataset.nid) < 0) r.push(one.dataset.nid);
-      try { localStorage.setItem(READ_KEY, JSON.stringify(r)); } catch (err) {}
-      if (all) { render(); }
+      if (all) {
+        list.forEach(function (n) { n.unread = false; });
+        api('POST', '/api/notifications/read', {}).catch(function () {});
+        render();
+      } else if (one) {
+        var n = list.filter(function (x) { return x.id === one.dataset.nid; })[0];
+        if (n && n.unread) {
+          n.unread = false;
+          // keepalive so the request survives the navigation the link starts
+          try { fetch('/api/notifications/read', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [n.id] }) }); } catch (er) {}
+        }
+      }
       paintCount();
     });
     document.addEventListener('click', function () { if (!pop.hidden) setOpen(false); });
@@ -644,7 +658,7 @@
       o.render(el, empty ? (o.emptyData ? o.emptyData() : data) : data);
       translateTree(el);
       observeReveals(el);
-    }, o.delay != null ? o.delay : 420);
+    }, o.delay != null ? o.delay : 0);
   }
   function html(el, markup) { el.innerHTML = markup; translateTree(el); observeReveals(el); return el; }
 
@@ -711,6 +725,7 @@
         (o.items && o.items.length ? '<ul class="dlg-list' + (o.danger ? ' dlg-list--danger' : '') + '">' + o.items.map(function (i) { return '<li><span>' + esc(typeof i === 'string' ? t(i) : t(i[0], i[1])) + '</span></li>'; }).join('') + '</ul>' : '') +
         (o.extra || '') +
         (o.typed ? '<div class="fld"><label for="cf-typed">' + esc(t('Gõ "{w}" để xác nhận', { w: o.typed })) + '</label><input class="input" id="cf-typed" autocomplete="off" spellcheck="false"></div>' : '') +
+        '<p class="err" data-cf-err role="alert"></p>' +
         '<div class="dlg-actions"><button class="btn btn-ghost" type="button" data-no>' + esc(t(o.cancelLabel || 'Hủy')) + '</button>' +
         '<button class="btn ' + (o.danger ? 'btn-danger' : 'btn-primary') + '" type="submit" data-yes' + (o.typed ? ' disabled' : '') + '><span class="btn-label">' + esc(t(o.confirmLabel || 'Xác nhận')) + '</span><span class="btn-spinner" aria-hidden="true"></span></button></div></form>';
       body.appendChild(d);
@@ -727,8 +742,13 @@
       d.querySelector('form').addEventListener('submit', function (e) {
         e.preventDefault();
         if (o.onConfirm) {
+          if (yes.classList.contains('is-loading')) return;
           yes.classList.add('is-loading');
-          Promise.resolve(o.onConfirm(d)).then(function () { done(true); });
+          d.querySelector('[data-cf-err]').textContent = '';
+          Promise.resolve().then(function () { return o.onConfirm(d); }).then(function () { done(true); }, function (err) {
+            yes.classList.remove('is-loading');
+            d.querySelector('[data-cf-err]').textContent = (err && err.message) || t('Có lỗi xảy ra. Thử lại sau.');
+          });
         } else done(true);
       });
       openDialog(d);
@@ -962,7 +982,7 @@
     region: region, html: html, emptyState: emptyState, skeleton: skeleton, translate: translateTree,
     toast: toast, openDialog: openDialog, closeDialog: closeDialog, confirm: confirmDlg, initTabs: initTabs, initMagnetic: initMagnetic,
     btnLoading: btnLoading, wait: wait, observeReveals: observeReveals,
-    patch: patch, setDemo: setDemo, pushDemo: pushDemo, resetDemo: resetDemo, creatorPending: creatorPending,
+    patch: patch, api: api, logout: logout, txLink: txLink, notifText: notifText, creatorPending: creatorPending,
     refreshShellCounts: function () {
       var c = creatorPending().total;
       $$('.side-link[href$="creator/inbox.html"] .count, .bn-link[href$="creator/inbox.html"] .count').forEach(function (el) { el.textContent = c; el.hidden = !c; });

@@ -29,15 +29,6 @@
         </div>
       </header>
 
-      <section class="panel" style="margin-bottom:clamp(16px,1.8vw,28px)" aria-labelledby="proposal-title">
-        <div class="panel-head">
-          <div><h2 class="panel-title" id="proposal-title">Đề xuất giao dịch của agent</h2><p class="hint" style="margin-top:6px">Brand xem số tiền và địa chỉ nhận trước khi ký bằng Circle.</p></div>
-          <button class="btn btn-soft btn--plain btn-sm" type="button" data-proposal-create><span>Tạo đề xuất thử</span></button>
-        </div>
-        <div class="banner banner--warn" style="margin-bottom:14px"><span class="banner-ico">!</span><div><strong>Arc Testnet</strong>Đề xuất thử chuyển USDC trực tiếp tới địa chỉ hiển thị. Luồng này chưa dùng hợp đồng escrow.</div></div>
-        <div id="agent-proposals"></div>
-      </section>
-
       <div class="grid grid-main">
         <section class="panel" aria-labelledby="list-title">
           <div class="panel-head"><h2 class="panel-title" id="list-title">Agent của bạn</h2><span class="micro" data-agent-count></span></div>
@@ -46,25 +37,17 @@
 
         <aside class="panel panel--flat dev" aria-labelledby="dev-title">
           <p class="micro">Dành cho lập trình viên</p>
-          <h2 class="panel-title" id="dev-title" style="margin:6px 0 10px">Kết nối agent qua MCP</h2>
-          <p class="hint">Thêm đoạn cấu hình này vào ứng dụng agent. Agent sẽ có 5 công cụ: tìm creator, đọc điều khoản, đề xuất giấy phép, đề xuất quảng cáo, xem trạng thái.</p>
+          <h2 class="panel-title" id="dev-title" style="margin:6px 0 10px">Kết nối agent qua API</h2>
+          <p class="hint">Agent gọi API bằng API key của nó. Mọi đề xuất đều bị kiểm tra theo điều khoản của creator, phạm vi và hạn mức của agent, và số dư ký quỹ.</p>
           <div class="dev-code">
-            <pre class="code" id="mcp-snippet">{
-  "mcpServers": {
-    "likeness": {
-      "url": "https://api.likeness.example/mcp",
-      "headers": {
-        "Authorization": "Bearer lk_live_…"
-      }
-    }
-  }
-}</pre>
+            <pre class="code" id="mcp-snippet" translate="no">curl -H "Authorization: Bearer lk_live_…" \
+  <span data-api-base>https://…/api/v1</span>/creators?category=beauty</pre>
             <button class="icon-btn icon-btn--sm dev-copy" type="button" data-copy-snippet aria-label="Sao chép cấu hình"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg></button>
           </div>
           <ul class="dev-tools" translate="no">
-            <li><code>search_creators</code></li><li><code>get_terms</code></li><li><code>propose_license</code></li><li><code>propose_ad</code></li><li><code>get_status</code></li>
+            <li><code>GET /creators</code></li><li><code>GET /creators/:handle</code></li><li><code>POST /licenses</code></li><li><code>GET /licenses/:id</code></li><li><code>POST /ads</code></li><li><code>GET /ads/:id</code></li>
           </ul>
-          <a class="text-link" href="../docs/PLAN.md">Đọc tài liệu API <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="text-link" href="https://github.com/longbds0108/linkse/blob/main/docs/AGENT-API.md" target="_blank" rel="noopener">Đọc tài liệu API <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </aside>
       </div>
     </div>
@@ -78,7 +61,7 @@
         <button class="icon-btn icon-btn--sm" type="button" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>
       </div>
       <div class="fld"><label for="ag-name">Tên agent</label><input class="input" id="ag-name" maxlength="40" placeholder="Ví dụ: Lumi Agent — Hè 2027"><p class="err" id="ag-name-err"></p></div>
-      <div class="fld"><label for="ag-limit">Hạn mức chi</label><div class="affix"><input class="input num" id="ag-limit" type="number" min="50" step="50" value="1000"><span>USDC</span></div>
+      <div class="fld"><label for="ag-limit">Hạn mức chi</label><div class="affix"><input class="input num" id="ag-limit" type="number" min="1" step="any" value="20"><span>USDC</span></div>
         <p class="hint">Agent không thể đề xuất giấy phép làm tổng tiền giữ vượt hạn mức này.</p><p class="err" id="ag-limit-err"></p></div>
       <fieldset><legend>Ngành hàng được đề xuất</legend><div class="chips" data-ag-cats></div><p class="err" id="ag-cat-err"></p></fieldset>
       <fieldset><legend>Kênh phát được đề xuất</legend><div class="chips" data-ag-chs></div><p class="err" id="ag-ch-err"></p></fieldset>
@@ -87,24 +70,6 @@
   </dialog>
 
   <!-- Đề xuất giao dịch testnet do agent tạo -->
-  <dialog class="dlg" id="proposal-create-dlg" aria-labelledby="proposal-create-title">
-    <form class="dlg-body" id="proposal-create-form" novalidate>
-      <div class="dlg-head"><h2 class="dlg-title" id="proposal-create-title">Agent đề xuất giao dịch</h2><button class="icon-btn icon-btn--sm" type="button" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button></div>
-      <div class="fld"><label for="proposal-agent">Agent</label><select class="select" id="proposal-agent" required></select><p class="err" data-proposal-agent-error></p></div>
-      <div class="fld"><label for="proposal-purpose">Mục đích giao dịch</label><input class="input" id="proposal-purpose" maxlength="100" placeholder="Ví dụ: phí cấp phép creator" required><p class="err" data-proposal-purpose-error></p></div>
-      <div class="fld"><label for="proposal-amount">Số USDC đề xuất</label><div class="affix"><input class="input num" id="proposal-amount" type="number" min="0.01" max="10000" step="0.01" value="1" required><span>USDC</span></div><p class="err" data-proposal-amount-error></p></div>
-      <div class="fld"><label for="proposal-destination">Địa chỉ nhận trên Arc Testnet</label><input class="input" id="proposal-destination" autocomplete="off" spellcheck="false" placeholder="0x…" required><p class="err" data-proposal-destination-error></p></div>
-      <p class="hint">Đây là đề xuất test để chạy luồng ký Circle. Hãy dùng địa chỉ ví testnet mà bạn kiểm soát.</p>
-      <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit"><span class="btn-label">Tạo đề xuất</span><span class="btn-spinner" aria-hidden="true"></span></button></div>
-    </form>
-  </dialog>
-
-  <!-- Brand review -->
-  <dialog class="dlg" id="proposal-review-dlg" aria-labelledby="proposal-review-title">
-    <div class="dlg-body" data-proposal-review></div>
-  </dialog>
-
-  <!-- API key: chỉ hiện một lần -->
   <dialog class="dlg" id="key-dlg" aria-labelledby="key-title" data-sticky>
     <div class="dlg-body">
       <div class="dlg-head"><h2 class="dlg-title" id="key-title">API key của agent</h2></div>
@@ -124,8 +89,6 @@
   <script src="../data.js"></script>
   <script src="../i18n-app.js"></script>
   <script src="../app.js"></script>
-  <script src="../js/circle-wallet-sdk.bundle.js"></script>
-  <script src="../js/circle-wallet-flow.js"></script>
   <script src="../js/brand-agents.js"></script>
 </body>
 </html>

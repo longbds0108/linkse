@@ -17,6 +17,27 @@
   /* ---------- data ---------- */
   function myLicenses() { return LD.licenses.filter(function (l) { return l.creator === me.handle; }); }
   function brandOf(item) { return item.brand || LD.license(item.license).brand; }
+  function brandInfo(id) { return LD.brands[id] || { name: t('Nhãn hàng'), category: '' }; }
+  var CW = window.LikenessCircleWallet;
+  function hasWallet() { return Boolean(LD.creatorWallet.address); }
+  function walletBanner() {
+    return '<div class="banner banner--warn"><span class="banner-ico">' + L.icon('wallet') + '</span><div><strong>' + esc(t('Tạo ví nhận tiền trước khi duyệt')) + '</strong>' +
+      esc(t('Tiền của nhãn hàng được giữ và trả thẳng vào ví này. Bạn chỉ cần đăng nhập Google một lần.')) + '</div>' +
+      '<button class="btn btn-primary btn-sm" type="button" data-make-wallet><span class="btn-label">' + esc(t('Tạo ví')) + '</span><span class="btn-spinner" aria-hidden="true"></span></button></div>';
+  }
+  function makeWallet(btn) {
+    if (!CW) { L.toast('Không tải được công cụ tạo ví. Hãy tải lại trang.', { kind: 'error' }); return; }
+    if (btn) L.btnLoading(btn, true);
+    CW.run({ kind: 'link', returnTo: location.pathname + location.search }).catch(function (e) {
+      if (btn) L.btnLoading(btn, false);
+      L.toast(e.message, { kind: 'error' });
+    });
+  }
+  var cwResult = CW && CW.consumeResult();
+  if (cwResult && cwResult.kind === 'link') {
+    if (cwResult.ok) L.toast('Đã tạo ví nhận tiền. Bạn có thể duyệt đề xuất.');
+    else L.toast(cwResult.message || 'Chưa tạo được ví.', { kind: 'error', duration: 7000 });
+  }
   function pool(tab) {
     var ids = myLicenses().map(function (l) { return l.id; });
     var src = tab === 'licenses'
@@ -60,7 +81,7 @@
   var brandIds = {};
   pool('licenses').concat(pool('ads')).forEach(function (i) { brandIds[brandOf(i)] = 1; });
   Object.keys(brandIds).forEach(function (id) {
-    var o = document.createElement('option'); o.value = id; o.textContent = LD.brands[id].name; o.setAttribute('translate', 'no'); brandSel.appendChild(o);
+    var o = document.createElement('option'); o.value = id; o.textContent = brandInfo(id).name; o.setAttribute('translate', 'no'); brandSel.appendChild(o);
   });
   brandSel.addEventListener('change', function () { state.brand = brandSel.value; state.id = null; paint(); });
   var soonBtn = $('[data-soon]');
@@ -75,8 +96,8 @@
   function listItem(i) {
     var isAd = state.tab === 'ads';
     var l = isAd ? LD.license(i.license) : i;
-    var br = LD.brands[l.brand];
-    var lead = isAd ? L.adArt(i.scene, { thumb: true, preview: true }) : L.ava(br.name, null, true);
+    var br = brandInfo(l.brand);
+    var lead = isAd ? L.adArt(i, { thumb: true, preview: true }) : L.ava(br.name, null, true);
     var sub = isAd ? i.caption : t(i.purpose);
     return '<li><button class="inbox-item' + (LD.isOverdue(i) ? ' is-expired' : '') + '" type="button" data-id="' + i.id + '"' + (i.id === state.id ? ' aria-current="true"' : '') + '>' + lead +
       '<span class="li-main"><span class="li-title" translate="no">' + esc(br.name) + '</span><span class="li-sub inbox-sub">' + esc(sub) + '</span></span>' +
@@ -130,7 +151,7 @@
     if (!item) { detailEl.innerHTML = ''; return; }
     var isAd = /^AD-/.test(item.id);
     var lic = isAd ? LD.license(item.license) : item;
-    var br = LD.brands[lic.brand];
+    var br = brandInfo(lic.brand);
     var over = LD.isOverdue(item);
     var idx = items.indexOf(item);
     var nav = '<div class="detail-nav"><button class="text-link detail-back" type="button" data-back>' + L.icon('back') + '<span>' + esc(t('Danh sách')) + '</span></button>' +
@@ -138,9 +159,10 @@
       '<button class="icon-btn icon-btn--sm" type="button" data-step="-1" aria-label="' + esc(t('Đề xuất trước')) + '"' + (idx <= 0 ? ' disabled' : '') + '>' + L.icon('back') + '</button>' +
       '<button class="icon-btn icon-btn--sm" type="button" data-step="1" aria-label="' + esc(t('Đề xuất tiếp theo')) + '"' + (idx >= items.length - 1 ? ' disabled' : '') + '>' + L.icon('arrow') + '</button></div>';
     var head = '<header class="detail-head">' + L.ava(br.name, null, true) + '<div class="li-main"><h2 class="panel-title" translate="no">' + esc(br.name) + '</h2>' +
-      '<p class="li-sub"><span class="verified">' + L.icon('shield') + esc(t('Doanh nghiệp đã xác minh')) + '</span><span>' + esc(t('Agent: {a}', { a: lic.agent })) + '</span></p></div>' + dueHtml(item) + '</header>';
+      '<p class="li-sub">' + (br.category ? '<span>' + esc(L.catLabel(br.category)) + '</span>' : '') + (lic.agent && lic.agent !== br.name ? '<span>' + esc(t('Agent: {a}', { a: lic.agent })) + '</span>' : '') + '</p></div>' + dueHtml(item) + '</header>';
     var overdue = over ? '<div class="banner banner--warn"><span class="banner-ico">' + L.icon('clock') + '</span><div><strong>' + esc(t('Đề xuất đã hết hạn duyệt')) + '</strong>' + esc(t('Đề xuất này đã quá 72 giờ nên không thể duyệt nữa. Nhãn hàng cần gửi lại nếu vẫn muốn hợp tác.')) + '</div></div>' : '';
-    var actions = over ? '' :
+    var needWallet = !over && !isAd && !hasWallet();
+    var actions = over ? '' : needWallet ? walletBanner() :
       '<div class="detail-actions action-bar"><button class="btn btn-ghost" type="button" data-reject>' + esc(t('Từ chối')) + '</button>' +
       '<button class="btn btn-primary" type="button" data-approve><span class="btn-label">' + esc(isAd ? t('Duyệt quảng cáo') : t('Duyệt giấy phép')) + '</span><span class="btn-spinner" aria-hidden="true"></span></button></div>';
     var body;
@@ -168,6 +190,7 @@
             '<div><dt>' + esc(t('Số lần render')) + '</dt><dd class="num">' + lic.renders + '</dd></div>' +
             '<div><dt>' + esc(t('Thời hạn')) + '</dt><dd>' + esc(t('{n} ngày', { n: lic.days })) + '</dd></div>' +
             '<div><dt>' + esc(t('Bạn nhận mỗi lần')) + '</dt><dd class="num">' + fmt.money(LD.net(lic.price)) + '</dd></div>' +
+            '<div><dt>' + esc(t('Mã giấy phép')) + '</dt><dd translate="no">' + esc(lic.id) + '</dd></div>' +
           '</dl>' +
           '<div class="well detail-total"><p class="micro">' + esc(t('Tổng tiền sẽ được giữ')) + '</p><p class="stat-value">' + fmt.usdc(total) + '<small>USDC</small></p>' +
           '<p class="hint">' + esc(t('Nhãn hàng đặt sẵn số tiền này khi bạn duyệt. Bạn nhận dần sau mỗi quảng cáo hoàn tất.')) + '</p></div>' +
@@ -179,11 +202,11 @@
       var used = lic.used + LD.ads.filter(function (a) { return a.license === lic.id && (a.status === 'approved' || a.status === 'rendering'); }).length;
       body =
         '<div class="grid grid-2 detail-split detail-ad">' +
-          '<div>' + L.adArt(item.scene, { preview: true, caption: item.caption, format: item.format, label: t('Bản xem trước có watermark') }) + '</div>' +
+          '<div>' + L.adArt(item, { preview: true, label: t('Bản xem trước có watermark') }) + '</div>' +
           '<div class="stack" style="--gap:18px">' +
             '<div><p class="micro" style="margin-bottom:6px">' + esc(t('Lời quảng cáo')) + '</p><p class="detail-purpose">“' + esc(t(item.caption)) + '”</p></div>' +
             (item.script ? '<div><p class="micro" style="margin-bottom:6px">' + esc(t('Kịch bản')) + '</p><p class="secondary" style="font-size:14px">' + esc(t(item.script)) + '</p></div>' : '') +
-            '<div class="well detail-total"><p class="micro">' + esc(t('Bạn nhận được nếu duyệt')) + '</p><p class="stat-value">' + fmt.usdc(LD.net(lic.price)) + '<small>USDC</small></p><p class="hint">' + esc(t('Chuyển vào số dư ngay khi quảng cáo được tạo xong.')) + '</p></div>' +
+            '<div class="well detail-total"><p class="micro">' + esc(t('Bạn nhận được nếu duyệt')) + '</p><p class="stat-value">' + fmt.usdc(LD.net(lic.price)) + '<small>USDC</small></p><p class="hint">' + esc(t('Chuyển vào số dư ngay khi bạn duyệt.')) + '</p></div>' +
             '<dl class="kv">' +
               '<div><dt>' + esc(t('Kênh phát')) + '</dt><dd>' + esc(L.chLabel(item.channel)) + '</dd></div>' +
               '<div><dt>' + esc(t('Định dạng')) + '</dt><dd>' + esc(item.format) + '</dd></div>' +
@@ -199,6 +222,8 @@
     if (ap) ap.addEventListener('click', function () { approve(item, ap); });
     var rj = detailEl.querySelector('[data-reject]');
     if (rj) rj.addEventListener('click', function () { openReject(item); });
+    var mw = detailEl.querySelector('[data-make-wallet]');
+    if (mw) mw.addEventListener('click', function () { makeWallet(mw); });
     detailEl.querySelector('[data-back]').addEventListener('click', function () { closeDetailMobile(); state.id = null; var b = listEl.querySelector('[aria-current="true"]'); if (b) b.focus(); });
     $$('[data-step]', detailEl).forEach(function (b) { b.addEventListener('click', function () { step(+b.getAttribute('data-step')); }); });
   }
@@ -234,7 +259,7 @@
   function approve(item, btn) {
     if (!/^AD-/.test(item.id) && item._mismatch) {
       L.confirm({
-        title: 'Duyệt ngoại lệ cho {b}?', vars: { b: LD.brands[item.brand].name },
+        title: 'Duyệt ngoại lệ cho {b}?', vars: { b: brandInfo(item.brand).name },
         items: [['{n} mục không khớp điều khoản hiện tại của bạn.', { n: item._mismatch }], 'Ngoại lệ chỉ áp dụng cho giấy phép này, điều khoản của bạn giữ nguyên.', 'Bạn vẫn duyệt từng quảng cáo trước khi được tạo.'],
         confirmLabel: 'Vẫn duyệt'
       }).then(function (ok) { if (ok) doApprove(item, btn); });
@@ -246,16 +271,26 @@
     L.btnLoading(btn, true);
     var rj = detailEl.querySelector('[data-reject]');
     if (rj) rj.disabled = true;
-    setTimeout(function () {
-      if (/^AD-/.test(item.id)) {
-        L.patch('ads', item.id, { status: 'rendering', approvedAt: Date.now() });
+    var isAd = /^AD-/.test(item.id);
+    var path = (isAd ? '/api/ads/' : '/api/licenses/') + encodeURIComponent(item.id) + '/approve';
+    L.api('POST', path).then(function (res) {
+      if (isAd) {
+        L.patch('ads', item.id, res.ad);
         var lic = LD.license(item.license);
-        afterDecision(item, 'Đã duyệt. Quảng cáo đang được tạo, bạn nhận {m} khi xong.', { m: fmt.money(LD.net(lic.price)) });
+        if (lic) lic.used += 1;
+        afterDecision(item, 'Đã duyệt. Bạn nhận {m}.', { m: fmt.money(res.ad.net) });
       } else {
-        L.patch('licenses', item.id, { status: 'active', approvedAt: Date.now(), expiresAt: Date.now() + item.days * LD.D });
+        L.patch('licenses', item.id, res.license);
         afterDecision(item, 'Đã duyệt giấy phép. {m} đã được giữ an toàn cho bạn.', { m: fmt.money(item.renders * item.price) });
       }
-    }, 900);
+    }, function (er) {
+      L.btnLoading(btn, false);
+      if (rj) rj.disabled = false;
+      if (er.code === 'CREATOR_WALLET_MISSING') { LD.creatorWallet.address = ''; renderDetail(item, visible()); }
+      // approved but the payout is not on Arc yet: the ad leaves the queue and can be retried from the license page
+      if (isAd && er.status === 502) { L.patch('ads', item.id, { status: 'approved', chainError: er.code || '' }); afterDecision(item, er.message); return; }
+      L.toast(er.message, { kind: 'error', duration: 7000 });
+    });
   }
 
   /* ---------- từ chối ---------- */
@@ -271,10 +306,10 @@
     $('[data-rj-note]').hidden = isAd;
     var lic = isAd ? LD.license(item.license) : item;
     $('[data-rj-text]').textContent = isAd
-      ? t('Từ chối quảng cáo này của {b}. Chọn lý do để nhãn hàng sửa đề xuất sau.', { b: LD.brands[lic.brand].name })
-      : t('Từ chối giấy phép của {b}. Lý do sẽ được gửi tới nhãn hàng.', { b: LD.brands[lic.brand].name });
+      ? t('Từ chối quảng cáo này của {b}. Chọn lý do để nhãn hàng sửa đề xuất sau.', { b: brandInfo(lic.brand).name })
+      : t('Từ chối giấy phép của {b}. Lý do sẽ được gửi tới nhãn hàng.', { b: brandInfo(lic.brand).name });
     $('[data-rj-list]').innerHTML = (isAd
-      ? ['Quảng cáo này sẽ không được tạo.', t('{m} của lần render này quay lại hạn mức của nhãn hàng.', { m: fmt.money(lic.price) }), 'Giấy phép vẫn còn hiệu lực cho các quảng cáo khác.']
+      ? ['Quảng cáo này sẽ không được dùng.', 'Không có khoản tiền nào được trả cho quảng cáo này.', 'Giấy phép vẫn còn hiệu lực cho các quảng cáo khác.']
       : ['Nhãn hàng không thể gửi quảng cáo theo giấy phép này.', 'Không có khoản tiền nào bị giữ.', 'Bạn không thể hoàn tác, nhưng nhãn hàng có thể gửi đề xuất mới.']
     ).map(function (s) { return '<li><span>' + esc(t(s)) + '</span></li>'; }).join('');
     L.openDialog(rjDlg);
@@ -296,14 +331,18 @@
     if (isAd && rjReason === 'Khác' && !note) { $('#rj-err').textContent = t('Viết ngắn gọn lý do để nhãn hàng hiểu.'); $('#rj-note').focus(); return; }
     var btn = rjForm.querySelector('[type=submit]');
     L.btnLoading(btn, true);
-    setTimeout(function () {
+    var reason = rjReason === 'Khác' || !isAd ? (note || t('Không ghi lý do')) : rjReason;
+    var path = (isAd ? '/api/ads/' : '/api/licenses/') + encodeURIComponent(rjItem.id) + '/reject';
+    L.api('POST', path, { reason: reason }).then(function (res) {
       L.btnLoading(btn, false);
       L.closeDialog(rjDlg);
-      var reason = rjReason === 'Khác' || !isAd ? (note || t('Không ghi lý do')) : rjReason;
-      if (isAd) L.patch('ads', rjItem.id, { status: 'rejected', rejectedAt: Date.now(), reason: reason });
-      else L.patch('licenses', rjItem.id, { status: 'rejected', rejectedAt: Date.now(), reason: reason });
-      afterDecision(rjItem, isAd ? 'Đã từ chối quảng cáo. Tiền đã quay lại hạn mức của nhãn hàng.' : 'Đã từ chối giấy phép.');
-    }, 700);
+      if (isAd) L.patch('ads', rjItem.id, res.ad);
+      else L.patch('licenses', rjItem.id, res.license);
+      afterDecision(rjItem, isAd ? 'Đã từ chối quảng cáo.' : 'Đã từ chối giấy phép.');
+    }, function (er) {
+      L.btnLoading(btn, false);
+      L.toast(er.message, { kind: 'error' });
+    });
   });
 
   mobile.addEventListener('change', function () { if (!mobile.matches) closeDetailMobile(); paint(); });

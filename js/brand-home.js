@@ -3,45 +3,71 @@
   'use strict';
   var L = window.L, LD = window.LD, $ = L.$, $$ = L.$$, t = L.t, esc = L.esc, fmt = L.fmt;
   var brand = LD.brands[LD.me.brand];
-  var NEW = L.state === 'empty';
-  var brandProfile = null;
-  try {
-    var googleSub = localStorage.getItem('likeness-google-sub');
-    brandProfile = LD.databaseEnabled && window.LIKENESS_BOOTSTRAP ? window.LIKENESS_BOOTSTRAP.brandProfile : JSON.parse(localStorage.getItem(googleSub ? 'likeness-brand-profile:' + googleSub : 'likeness-brand-profile') || 'null');
-  } catch (e) {}
+  var W = LD.brandWallet;
+  var CW = window.LikenessCircleWallet;
   $('[data-today]').textContent = fmt.date(LD.NOW);
-  $('[data-hello]').textContent = brandProfile && brandProfile.name ? brandProfile.name : brand.name;
+  $('[data-hello]').textContent = brand.name;
   $('[data-hello]').setAttribute('translate', 'no');
-  if (LD.databaseEnabled) $('#w-title').textContent = 'Ví Circle · Arc Testnet';
 
   var lics = LD.licenses.filter(function (l) { return l.brand === brand.id; });
   var licIds = lics.map(function (l) { return l.id; });
   var ads = LD.ads.filter(function (a) { return licIds.indexOf(a.license) > -1; });
+  var NEW = !lics.length && !LD.agents.length && !W.deposits.length;
   var monthStart = new Date(LD.NOW); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
 
   function spentMonth() {
     return ads.filter(function (a) { return a.status === 'done' && a.renderedAt >= +monthStart; })
-      .reduce(function (s, a) { return s + LD.license(a.license).price; }, 0);
+      .reduce(function (s, a) { return s + (a.gross || LD.license(a.license).price); }, 0);
   }
-  function free() { return NEW ? 0 : LD.brandWallet.free; }
+  function free() { return W.free || 0; }
+  function hasWallet() { return Boolean(W.address); }
 
-  /* ---------- ví ---------- */
+  /* ---------- ví: số dư đọc trực tiếp từ hợp đồng ký quỹ trên Arc ---------- */
   function paintWallet(el) {
-    var locked = NEW ? 0 : LD.brandLocked(brand.id);
-    var liveAddress = LD.brandWallet.address || '';
+    var locked = LD.brandLocked(brand.id) || 0;
+    var unknown = hasWallet() && !W.live;
+    var foot;
+    if (!hasWallet()) {
+      foot = '<div class="wallet-foot"><span class="grow hint">' + esc(t('Chưa kết nối ví Circle. Kết nối để nạp tiền và trả cho creator.')) + '</span>' +
+        '<button class="btn btn-primary btn-sm" type="button" data-link-wallet><span class="btn-label">' + esc(t('Kết nối ví Circle')) + '</span><span class="btn-spinner" aria-hidden="true"></span></button></div>';
+    } else {
+      foot = '<div class="wallet-foot"><span class="grow"><span class="micro">' + esc(t('Ví Circle · Arc Testnet')) + '</span><br>' +
+        '<span class="addr" translate="no">' + esc(fmt.short(W.address, 8)) + '</span> · <span>' + esc(t('Chưa nạp: {m}', { m: W.usdc == null ? '—' : fmt.money(W.usdc) })) + '</span></span>' +
+        '<button class="text-link" type="button" data-copy="' + esc(W.address) + '" style="border:0;background:none;cursor:pointer">' + L.icon('copy', ' style="width:14px;height:14px"') + '<span>' + esc(t('Sao chép')) + '</span></button>' +
+        '<a class="text-link" href="' + esc(LD.addressUrl(W.address)) + '" target="_blank" rel="noopener"><span>' + esc(t('Xem trên Arc')) + '</span>' + L.icon('external', ' style="width:14px;height:14px"') + '</a>' +
+        '<a class="text-link" href="https://faucet.circle.com" target="_blank" rel="noopener"><span>' + esc(t('Nhận USDC thử nghiệm')) + '</span>' + L.icon('external', ' style="width:14px;height:14px"') + '</a></div>';
+    }
     L.html(el,
       '<div class="wallet-grid">' +
-        '<div><p class="micro">' + esc(t(LD.databaseEnabled ? 'Số dư Circle' : 'Số dư tự do')) + '</p><p class="earn-amount num">' + (LD.databaseEnabled ? '—' : fmt.usdc(free())) + (LD.databaseEnabled ? '' : '<small>USDC</small>') + '</p><p class="hint">' + esc(t(LD.databaseEnabled ? 'Chưa đồng bộ số dư on-chain.' : 'Dùng được cho giấy phép mới')) + '</p></div>' +
-        '<div><p class="micro">' + esc(t('Đang giữ cho giấy phép')) + '</p><p class="stat-value">' + (LD.databaseEnabled ? '—' : fmt.usdc(locked) + '<small>USDC</small>') + '</p><p class="hint">' + esc(t(LD.databaseEnabled ? 'Chưa có hợp đồng escrow được kết nối.' : 'Trả cho creator sau mỗi quảng cáo')) + '</p></div>' +
-        '<div><p class="micro">' + esc(t('Đã chi tháng này')) + '</p><p class="stat-value">' + (LD.databaseEnabled ? '—' : fmt.usdc(NEW ? 0 : spentMonth()) + '<small>USDC</small>') + '</p><p class="hint">' + esc(t(LD.databaseEnabled ? 'Số liệu sẽ hiện khi ledger thanh toán được kết nối.' : 'Cho quảng cáo đã hoàn tất')) + '</p></div>' +
+        '<div><p class="micro">' + esc(t('Số dư tự do')) + '</p><p class="earn-amount num">' + (unknown ? '—' : fmt.usdc(free())) + '<small>USDC</small></p><p class="hint">' + esc(t(unknown ? 'Không đọc được số dư từ mạng Arc. Tải lại trang sau ít phút.' : 'Dùng được cho giấy phép mới')) + '</p></div>' +
+        '<div><p class="micro">' + esc(t('Đang giữ cho giấy phép')) + '</p><p class="stat-value">' + fmt.usdc(locked) + '<small>USDC</small></p><p class="hint">' + esc(t('Trả cho creator sau mỗi quảng cáo')) + '</p></div>' +
+        '<div><p class="micro">' + esc(t('Đã chi tháng này')) + '</p><p class="stat-value">' + fmt.usdc(spentMonth()) + '<small>USDC</small></p><p class="hint">' + esc(t('Cho quảng cáo đã hoàn tất')) + '</p></div>' +
       '</div>' +
-      (LD.databaseEnabled ? '<p class="hint" style="margin-top:12px">' + esc(liveAddress ? 'Ví Circle · ARC-TESTNET · ' + liveAddress : 'Chưa liên kết ví Circle.') + ' · Nạp/rút và escrow chưa được kết nối.</p>' : '') +
-      (free() + locked > 0 ? '<div class="wallet-bar" aria-hidden="true"><span style="flex:' + free() + '"></span><span style="flex:' + locked + '"></span></div>' : ''));
-    L.setBalance(LD.databaseEnabled ? 0 : free());
-    $('[data-withdraw]').disabled = free() <= 0;
-    if (LD.databaseEnabled) $('[data-deposit]').disabled = true;
+      (free() + locked > 0 ? '<div class="wallet-bar" aria-hidden="true"><span style="flex:' + free() + '"></span><span style="flex:' + locked + '"></span></div>' : '') + foot);
+    L.setBalance(free());
+    $('[data-withdraw]').disabled = !hasWallet() || free() <= 0;
+    $('[data-deposit]').disabled = !hasWallet();
+    var lk = el.querySelector('[data-link-wallet]');
+    if (lk) lk.addEventListener('click', function () { linkWallet(lk); });
+  }
+  function linkWallet(btn) {
+    if (!CW) { L.toast('Circle Wallet SDK chưa tải được. Hãy tải lại trang rồi thử lại.', { kind: 'error' }); return; }
+    if (btn) L.btnLoading(btn, true);
+    CW.run({ kind: 'link', returnTo: '/brand/index.html#wallet' }).catch(function (e) {
+      if (btn) L.btnLoading(btn, false);
+      L.toast(e.message, { kind: 'error' });
+    });
   }
   L.region($('#wallet-body'), { skeleton: 'stats', load: function () { return 1; }, render: paintWallet });
+
+  // kết quả trả về sau khi xác nhận trong Circle
+  var result = CW && CW.consumeResult();
+  if (result) {
+    if (!result.ok) L.toast(result.message || 'Circle chưa hoàn tất thao tác.', { kind: 'error', duration: 7000 });
+    else if (result.kind === 'deposit') L.toast('Đã nạp {m} vào ví ký quỹ', { vars: { m: fmt.money(Number(result.amount)) } });
+    else if (result.kind === 'withdraw') L.toast('Đã rút {m}', { vars: { m: fmt.money(Number(result.amount)) } });
+    else if (result.kind === 'link') L.toast('Đã kết nối ví Circle');
+  }
 
   /* ---------- số liệu ---------- */
   L.region($('#stats'), {
@@ -52,7 +78,7 @@
       var doneMonth = ads.filter(function (a) { return a.status === 'done' && a.renderedAt >= +monthStart; }).length;
       var decided = ads.filter(function (a) { return a.status !== 'pending' && a.status !== 'cancelled'; });
       var rate = decided.length ? decided.filter(function (a) { return a.status !== 'rejected'; }).length / decided.length : 0;
-      return NEW ? { active: 0, waiting: 0, doneMonth: 0, rate: null } : { active: active, waiting: waiting, doneMonth: doneMonth, rate: rate };
+      return { active: active, waiting: waiting, doneMonth: doneMonth, rate: decided.length ? rate : null };
     },
     render: function (el, d) {
       el.innerHTML = '<div class="stats">' +
@@ -75,8 +101,7 @@
           '<li><span class="guide-n">03</span><h3>Tìm creator phù hợp</h3><p>Lọc theo ngành hàng, kênh phát và giá mỗi lần render.</p><a class="btn btn-soft btn--plain btn-sm" href="creators.html">Tìm creator</a></li>' +
         '</ol>' +
       '</section>');
-    $('[data-deposit2]').addEventListener('click', openDeposit);
-    if (LD.databaseEnabled) $('[data-deposit2]').disabled = true;
+    $('[data-deposit2]').addEventListener('click', function () { if (hasWallet()) openDeposit(); else linkWallet(); });
   } else {
     /* ---------- việc gần đây ---------- */
     L.region($('#activity'), {
@@ -84,14 +109,14 @@
       load: function () {
         var ev = [];
         ads.forEach(function (a) {
-          var cr = LD.creator(LD.license(a.license).creator);
+          var cr = LD.creator(LD.license(a.license).creator) || { name: LD.license(a.license).creator };
           if (a.status === 'done') ev.push({ at: a.renderedAt, icon: 'check', text: t('Quảng cáo hoàn tất với {c}', { c: cr.name }), href: 'campaigns.html?ad=' + a.id });
           if (a.status === 'pending') ev.push({ at: a.createdAt, icon: 'agent', text: t('Agent đề xuất quảng cáo cho {c}', { c: cr.name }), href: 'campaigns.html?ad=' + a.id });
           if (a.status === 'approved' || a.status === 'rendering') ev.push({ at: a.approvedAt, icon: 'check', text: t('{c} đã duyệt quảng cáo {id}', { c: cr.name, id: a.id }), href: 'campaigns.html?ad=' + a.id });
           if (a.status === 'rejected') ev.push({ at: a.rejectedAt, icon: 'x', text: t('{c} từ chối quảng cáo: {r}', { c: cr.name, r: t(a.reason) }), href: 'campaigns.html?ad=' + a.id });
         });
         lics.forEach(function (l) {
-          var cr = LD.creator(l.creator);
+          var cr = LD.creator(l.creator) || { name: l.creator };
           if (l.revokedAt) ev.push({ at: l.revokedAt, icon: 'x', text: t('{c} thu hồi giấy phép, {m} đã hoàn về ví', { c: cr.name, m: fmt.money(l.refunded || 0) }), href: 'campaigns.html' });
           if (l.status === 'pending') ev.push({ at: l.proposedAt, icon: 'agent', text: t('Agent đề xuất giấy phép cho {c}', { c: cr.name }), href: 'campaigns.html' });
         });
@@ -123,7 +148,7 @@
     });
   }
 
-  /* ---------- nạp tiền ---------- */
+  /* ---------- nạp tiền: duyệt trong Circle, máy chủ kiểm tra sự kiện Deposited trên Arc ---------- */
   var dep = $('#dep-dlg'), depForm = $('#dep-form'), depAmt = $('#dep-amount'), depBusy = false;
   function setStep(name, st, sub) {
     var li = dep.querySelector('[data-s="' + name + '"]');
@@ -134,8 +159,7 @@
     setStep('approve', '', t('Ví của bạn xác nhận cho Likeness chuyển đúng số tiền này.'));
     setStep('deposit', '', t('Tiền chuyển vào ví ký quỹ trên mạng Arc.'));
     $('#dep-err').textContent = '';
-    depForm.querySelector('[data-dep-go] .btn-label').textContent = t('Bắt đầu nạp');
-    depForm.querySelector('[data-dep-go]').dataset.done = '';
+    $('#dep-hint').textContent = W.usdc == null ? '' : t('Ví Circle đang có {m}.', { m: fmt.money(W.usdc) });
     depAmt.disabled = false;
     L.openDialog(dep);
     depAmt.focus();
@@ -143,62 +167,48 @@
   $('[data-deposit]').addEventListener('click', openDeposit);
   $$('[data-amt]', dep).forEach(function (c) { c.addEventListener('click', function () { depAmt.value = c.getAttribute('data-amt'); }); });
   dep.addEventListener('cancel', function (e) { if (depBusy) e.preventDefault(); });
+  function amountText(v) { return String(Math.round(v * 1e6) / 1e6); }
   depForm.addEventListener('submit', function (e) {
     e.preventDefault();
     var btn = depForm.querySelector('[data-dep-go]');
-    if (btn.dataset.done) { L.closeDialog(dep); return; }
     var v = parseFloat(depAmt.value) || 0;
-    if (v < 50) { $('#dep-err').textContent = t('Số tiền nạp tối thiểu là 50 USDC.'); depAmt.setAttribute('aria-invalid', 'true'); depAmt.focus(); return; }
+    var err = v <= 0 ? t('Nhập số tiền lớn hơn 0.')
+      : W.usdc != null && v > W.usdc + 1e-9 ? t('Ví Circle chỉ có {m}. Nhận thêm USDC thử nghiệm rồi nạp lại.', { m: fmt.money(W.usdc) }) : '';
+    if (err) { $('#dep-err').textContent = err; depAmt.setAttribute('aria-invalid', 'true'); depAmt.focus(); return; }
     depAmt.removeAttribute('aria-invalid');
     $('#dep-err').textContent = '';
     depBusy = true; depAmt.disabled = true;
     L.btnLoading(btn, true);
-    setStep('approve', 'active', t('Đang chờ ví của bạn xác nhận…'));
-    setTimeout(function () {
-      setStep('approve', 'done', t('Đã cho phép {m}.', { m: fmt.money(v) }));
-      setStep('deposit', 'active', t('Đang nạp vào ví ký quỹ…'));
-      setTimeout(function () {
-        setStep('deposit', 'done', t('Đã nạp {m}. Số dư tự do đã cập nhật.', { m: fmt.money(v) }));
-        LD.brandWallet.free += v;
-        L.setDemo('brandFree', LD.brandWallet.free);
-        L.btnLoading(btn, false);
-        btn.querySelector('.btn-label').textContent = t('Xong');
-        btn.dataset.done = '1';
-        depBusy = false;
-        paintWallet($('#wallet-body'));
-        L.toast('Đã nạp {m} vào ví ký quỹ', { vars: { m: fmt.money(v) } });
-      }, 1400);
-    }, 1300);
+    setStep('approve', 'active', t('Đang mở Circle để bạn xác nhận…'));
+    CW.run({ kind: 'deposit', amount: amountText(v), returnTo: '/brand/index.html#wallet' }).catch(function (er) {
+      depBusy = false; depAmt.disabled = false;
+      L.btnLoading(btn, false);
+      setStep('approve', '', t('Ví của bạn xác nhận cho Likeness chuyển đúng số tiền này.'));
+      $('#dep-err').textContent = er.message;
+    });
   });
 
-  /* ---------- rút tiền ---------- */
-  var wd = $('#wd-dlg'), wdForm = $('#bwd-form'), wdAmt = $('#bwd-amount'), wdAddr = $('#bwd-addr');
+  /* ---------- rút tiền: từ ký quỹ về lại ví Circle của nhãn hàng ---------- */
+  var wd = $('#wd-dlg'), wdForm = $('#bwd-form'), wdAmt = $('#bwd-amount');
   $('[data-withdraw]').addEventListener('click', function () {
-    wdAmt.value = Math.floor(free());
+    wdAmt.value = amountText(Math.floor(free() * 100) / 100);
     $('#bwd-hint').textContent = t('Có thể rút: {m}', { m: fmt.money(free()) });
-    $('#bwd-err').textContent = ''; $('#bwd-addr-err').textContent = '';
+    $('#bwd-addr').textContent = W.address;
+    $('#bwd-err').textContent = '';
     L.openDialog(wd);
     wdAmt.focus();
   });
   wdForm.addEventListener('submit', function (e) {
     e.preventDefault();
     var v = parseFloat(wdAmt.value) || 0;
-    var ea = v <= 0 ? t('Nhập số tiền lớn hơn 0.') : v > free() ? t('Vượt quá số dư tự do ({m}).', { m: fmt.money(free()) }) : '';
-    var eb = /^0x[0-9a-fA-F]{40}$/.test(wdAddr.value.trim()) ? '' : t('Địa chỉ ví gồm 0x và 40 ký tự 0–9, a–f.');
-    $('#bwd-err').textContent = ea; $('#bwd-addr-err').textContent = eb;
-    if (ea || eb) return;
-    L.closeDialog(wd);
-    L.confirm({
-      title: 'Rút {m} về ví?', vars: { m: fmt.money(v) },
-      items: [['Gửi tới {a}.', { a: wdAddr.value.trim().slice(0, 6) + '…' + wdAddr.value.trim().slice(-4) }], 'Giấy phép đang hiệu lực không bị ảnh hưởng.', 'Không thể hủy sau khi xác nhận.'],
-      confirmLabel: 'Xác nhận rút tiền',
-      onConfirm: function () { return L.wait(1100); }
-    }).then(function (ok) {
-      if (!ok) return;
-      LD.brandWallet.free -= v;
-      L.setDemo('brandFree', LD.brandWallet.free);
-      paintWallet($('#wallet-body'));
-      L.toast('Đã rút {m}', { vars: { m: fmt.money(v) } });
+    var ea = v <= 0 ? t('Nhập số tiền lớn hơn 0.') : v > free() + 1e-9 ? t('Vượt quá số dư tự do ({m}).', { m: fmt.money(free()) }) : '';
+    $('#bwd-err').textContent = ea;
+    if (ea) return;
+    var btn = wdForm.querySelector('[type="submit"]');
+    L.btnLoading(btn, true);
+    CW.run({ kind: 'withdraw', amount: amountText(v), returnTo: '/brand/index.html#wallet' }).catch(function (er) {
+      L.btnLoading(btn, false);
+      $('#bwd-err').textContent = er.message;
     });
   });
 })();

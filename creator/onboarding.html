@@ -84,7 +84,7 @@
               <button class="btn btn-primary" type="button" data-kyc-start><span>Làm lại</span></button></div>
             </div>
             <p class="err" id="kyc-err"></p>
-            <p class="hint ob-demo">Bản thử: <button class="text-link" type="button" data-kyc-demo="retry">xem trạng thái cần làm lại</button></p>
+            <p class="hint ob-demo" hidden><button class="text-link" type="button" data-kyc-demo="retry" hidden></button></p>
           </div>
         </section>
 
@@ -104,14 +104,14 @@
           </div>
           <div class="panel stack" style="--gap:18px">
             <label class="dropzone" data-photo-drop>
-              <input type="file" accept="image/*" multiple id="photos" aria-describedby="photo-count">
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple id="photos" aria-describedby="photo-count">
               <span class="dz-orb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 17 5-4.5 3.5 3 2.5-2 4 3.5"/></svg></span>
               <span class="dz-title">Kéo thả ảnh vào đây hoặc bấm để chọn</span>
               <span class="dz-sub">JPG, PNG hoặc HEIC. Cạnh ngắn tối thiểu 600 px, nên từ 1024 px.</span>
             </label>
             <div class="row-flex" style="justify-content:space-between">
               <p class="li-title" id="photo-count" aria-live="polite"></p>
-              <button class="text-link" type="button" data-sample-photos>Bản thử: thêm 3 ảnh mẫu</button>
+              
             </div>
             <span class="progress" data-photo-progress role="progressbar" aria-valuemin="0" aria-valuemax="1" aria-label="Đã tải ảnh tối thiểu để tiếp tục"><span></span></span>
             <ul class="photo-grid" data-photo-grid aria-label="Ảnh đã chọn"></ul>
@@ -143,7 +143,7 @@
           <div class="cta-art" aria-hidden="true"><canvas class="ripple-canvas" data-ripple="cta"></canvas><div class="ripple-fallback"></div></div>
           <h2 class="cta-title" id="done-title" tabindex="-1">Hồ sơ đã sẵn sàng. <span class="tone">Chờ đề xuất đầu tiên.</span></h2>
           <div class="cta-side">
-            <p class="hint ob-done-text">Chúng tôi sẽ báo qua email và điện thoại khi có nhãn hàng gửi đề xuất.</p>
+            <p class="hint ob-done-text">Đề xuất mới hiện trong Hộp thư duyệt. Vào Tổng quan để tạo ví nhận tiền trước khi duyệt giấy phép đầu tiên.</p>
             <div class="cta-actions">
               <a class="btn btn-primary" href="index.html" data-magnetic><span class="btn-label">Tới Tổng quan</span><svg class="btn-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
               <a class="btn btn-soft btn--plain" data-done-profile href="#"><span class="btn-label">Xem hồ sơ công khai</span></a>
@@ -158,6 +158,8 @@
   <script src="../data.js"></script>
   <script src="../i18n-app.js"></script>
   <script src="../app.js"></script>
+  <script src="../js/circle-wallet-sdk.bundle.js"></script>
+  <script src="../js/circle-wallet-flow.js"></script>
   <script src="../js/terms-form.js"></script>
   <script src="../js/onboarding.js"></script>
 </body>

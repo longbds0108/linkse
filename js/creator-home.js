@@ -3,14 +3,38 @@
   'use strict';
   var L = window.L, LD = window.LD, $ = L.$, t = L.t, esc = L.esc, fmt = L.fmt;
   var me = LD.creator(LD.me.creator);
-  var NEW = L.state === 'empty'; // creator mới, chưa có hoạt động
   var first = me.name.split(' ').pop();
+  var CW = window.LikenessCircleWallet;
+  function brandName(id) { return (LD.brands[id] || { name: t('Nhãn hàng') }).name; }
 
-  $('[data-hello]').innerHTML = esc(t('Chào {name}.', { name: first })) + ' <span class="tone">' + esc(NEW ? t('Hồ sơ đã sẵn sàng.') : t('Hôm nay có việc cho bạn.')) + '</span>';
   $('[data-today]').textContent = fmt.date(LD.NOW);
   $('[data-profile-link]').href = L.url('c/index.html?h=' + me.handle);
 
   var lics = LD.licenses.filter(function (l) { return l.creator === me.handle; });
+  var NEW = !lics.length; // creator mới: chưa nhận đề xuất nào
+  $('[data-hello]').innerHTML = esc(t('Chào {name}.', { name: first })) + ' <span class="tone">' + esc(NEW ? t('Hồ sơ đã sẵn sàng.') : t('Hôm nay có việc cho bạn.')) + '</span>';
+
+  // ví nhận tiền: cần có trước khi duyệt giấy phép đầu tiên
+  if (!LD.creatorWallet.address) {
+    var wb = document.createElement('div');
+    wb.className = 'banner banner--warn';
+    wb.style.marginBottom = 'clamp(16px,1.8vw,28px)';
+    wb.innerHTML = '<span class="banner-ico">' + L.icon('wallet') + '</span><div><strong>' + esc(t('Tạo ví nhận tiền')) + '</strong>' +
+      esc(t('Tiền của nhãn hàng được trả thẳng vào ví này sau mỗi quảng cáo. Bạn chỉ cần đăng nhập Google một lần.')) + '</div>' +
+      '<button class="btn btn-primary btn-sm" type="button"><span class="btn-label">' + esc(t('Tạo ví')) + '</span><span class="btn-spinner" aria-hidden="true"></span></button>';
+    $('#stats').parentNode.insertBefore(wb, $('#stats'));
+    var wbtn = wb.querySelector('button');
+    wbtn.addEventListener('click', function () {
+      if (!CW) { L.toast('Không tải được công cụ tạo ví. Hãy tải lại trang.', { kind: 'error' }); return; }
+      L.btnLoading(wbtn, true);
+      CW.run({ kind: 'link', returnTo: location.pathname }).catch(function (er) { L.btnLoading(wbtn, false); L.toast(er.message, { kind: 'error' }); });
+    });
+  }
+  var cwResult = CW && CW.consumeResult();
+  if (cwResult) {
+    if (cwResult.ok && cwResult.kind === 'link') L.toast('Đã tạo ví nhận tiền');
+    else if (!cwResult.ok) L.toast(cwResult.message || 'Chưa tạo được ví.', { kind: 'error', duration: 7000 });
+  }
   var licIds = lics.map(function (l) { return l.id; });
   var earnings = LD.earningsOf(me.handle);
   var monthStart = new Date(LD.NOW); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
@@ -28,14 +52,12 @@
       var month = earnings.filter(function (e) { return e.at >= +monthStart; });
       var active = lics.filter(function (l) { return l.status === 'active'; });
       var pend = pendingItems();
-      return NEW ? { bal: 0, month: 0, monthN: 0, pend: [], active: [] } : {
-        bal: LD.creatorBalance(me.handle), month: month.reduce(function (s, e) { return s + e.net; }, 0), monthN: month.length, pend: pend, active: active
-      };
+      return { bal: LD.creatorBalance(), month: month.reduce(function (s, e) { return s + e.net; }, 0), monthN: month.length, pend: pend, active: active };
     },
     render: function (el, d) {
       var left = d.active.reduce(function (s, l) { return s + (l.renders - l.used); }, 0);
       el.innerHTML = '<div class="stats">' +
-        '<a class="panel stat" href="earnings.html"><p class="micro">' + esc(t('Số dư có thể rút')) + '</p><p class="stat-value">' + fmt.usdc(d.bal) + '<small>USDC</small></p><p class="stat-note">' + esc(t('Rút về ví hoặc tài khoản ngân hàng')) + '</p></a>' +
+        '<a class="panel stat" href="earnings.html"><p class="micro">' + esc(t('Số dư có thể rút')) + '</p><p class="stat-value">' + fmt.usdc(d.bal) + '<small>USDC</small></p><p class="stat-note">' + esc(t('Rút về ví của bạn bất cứ lúc nào')) + '</p></a>' +
         '<div class="panel stat"><p class="micro">' + esc(t('Thu nhập tháng này')) + '</p><p class="stat-value">' + fmt.usdc(d.month) + '<small>USDC</small></p><p class="stat-note">' + esc(t('{n} quảng cáo hoàn tất', { n: d.monthN })) + '</p></div>' +
         '<a class="panel stat' + (d.pend.length ? ' stat--hot' : '') + '" href="inbox.html"><p class="micro">' + esc(t('Đề xuất chờ duyệt')) + '</p><p class="stat-value">' + d.pend.length + '</p><p class="stat-note">' +
           esc(d.pend.length ? t('Hạn gần nhất: {left}', { left: fmt.left(LD.dueAt(d.pend[0])).toLowerCase() }) : t('Không có gì cần duyệt')) + '</p></a>' +
@@ -76,10 +98,10 @@
       el.innerHTML = '<ul class="list list--plain">' + items.map(function (i) {
         var isAd = /^AD-/.test(i.id);
         var l = isAd ? LD.license(i.license) : i;
-        var br = LD.brands[l.brand];
+        var br = { name: brandName(l.brand) };
         var left = LD.dueAt(i) - LD.NOW;
         return '<li><a class="row-flex li-link" style="flex:1;min-width:0;--gap:14px" href="inbox.html?tab=' + (isAd ? 'ads' : 'licenses') + '&id=' + i.id + '">' +
-          (isAd ? L.adArt(i.scene, { thumb: true, preview: true }) : L.ava(br.name, null, true)) +
+          (isAd ? L.adArt(i, { thumb: true, preview: true }) : L.ava(br.name, null, true)) +
           '<span class="li-main"><span class="li-title" translate="no">' + esc(br.name) + '</span><span class="li-sub">' +
           esc(isAd ? t('Quảng cáo · {c}', { c: t(i.caption) }) : t('Giấy phép · {n} lần render · {m}', { n: i.renders, m: fmt.money(i.renders * i.price) })) + '</span></span>' +
           '<span class="due' + (left < 12 * LD.H ? ' is-soon' : '') + '">' + esc(fmt.left(LD.dueAt(i))) + '</span></a></li>';
@@ -110,7 +132,7 @@
     empty: { icon: 'receipt', title: 'Chưa có giấy phép nào', text: 'Giấy phép bạn duyệt sẽ hiện ở đây.' },
     render: function (el, list) {
       el.innerHTML = '<ul class="list list--plain">' + list.map(function (l) {
-        var br = LD.brands[l.brand], soon = l.expiresAt - LD.NOW < 14 * LD.D;
+        var br = { name: brandName(l.brand) }, soon = l.expiresAt - LD.NOW < 14 * LD.D;
         return '<li><a class="li-link dash-lic" href="license.html?id=' + l.id + '">' + L.ava(br.name, 'sm', true) +
           '<span class="li-main"><span class="row-flex" style="justify-content:space-between;--gap:8px"><span class="li-title" translate="no">' + esc(br.name) + '</span><span class="li-sub num">' + l.used + ' / ' + l.renders + '</span></span>' +
           '<span class="progress' + (l.used / l.renders > 0.75 ? ' progress--warn' : '') + '" style="margin-top:8px" role="progressbar" aria-valuemin="0" aria-valuemax="' + l.renders + '" aria-valuenow="' + l.used + '" aria-label="' + esc(t('Số render đã dùng')) + '"><span style="--v:' + (l.used / l.renders).toFixed(3) + '"></span></span>' +
@@ -124,12 +146,12 @@
     skeleton: 'list', n: 4,
     load: function () {
       var ev = [];
-      earnings.slice(0, 6).forEach(function (e) { ev.push({ at: e.at, icon: 'check', text: t('Render hoàn tất cho {b}', { b: LD.brands[e.brand].name }), amt: '+' + fmt.usdc(e.net) }); });
+      earnings.slice(0, 6).forEach(function (e) { ev.push({ at: e.at, icon: 'check', text: t('Render hoàn tất cho {b}', { b: brandName(e.brand) }), amt: '+' + fmt.usdc(e.net) }); });
       lics.forEach(function (l) {
-        if (l.approvedAt) ev.push({ at: l.approvedAt, icon: 'receipt', text: t('Giấy phép mới với {b}', { b: LD.brands[l.brand].name }) });
-        if (l.revokedAt) ev.push({ at: l.revokedAt, icon: 'x', text: t('Bạn đã thu hồi giấy phép của {b}', { b: LD.brands[l.brand].name }) });
+        if (l.approvedAt) ev.push({ at: l.approvedAt, icon: 'receipt', text: t('Giấy phép mới với {b}', { b: brandName(l.brand) }) });
+        if (l.revokedAt) ev.push({ at: l.revokedAt, icon: 'x', text: t('Bạn đã thu hồi giấy phép của {b}', { b: brandName(l.brand) }) });
       });
-      LD.withdrawals.forEach(function (w) { ev.push({ at: w.at, icon: 'wallet', text: t('Rút tiền về ví'), amt: '−' + fmt.usdc(w.amount) }); });
+      LD.withdrawals.filter(function (w) { return w.status === 'complete'; }).forEach(function (w) { ev.push({ at: w.at, icon: 'wallet', text: t('Rút tiền về ví'), amt: '−' + fmt.usdc(w.amount) }); });
       return ev.sort(function (a, b) { return b.at - a.at; }).slice(0, 6);
     },
     isEmpty: function (d) { return !d.length; },

@@ -4,15 +4,18 @@ require('dotenv').config();
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { neon } = require('@neondatabase/serverless');
+const { createDb } = require('../server/db');
 
 async function main() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
-  const sql = neon(process.env.DATABASE_URL);
+  const db = createDb(process.env.DATABASE_URL);
   const schema = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8');
-  const statements = schema.split(';').map((part) => part.trim()).filter(Boolean);
-  for (const statement of statements) await sql.query(statement);
-  console.log(`Neon schema applied (${statements.length} statements).`);
+  const statements = schema.split(';')
+    .map((part) => part.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n').trim())
+    .filter(Boolean);
+  for (const statement of statements) await db.query(statement);
+  console.log(`Schema applied (${statements.length} statements, ${db.kind}).`);
+  if (db.end) await db.end();
 }
 
 main().catch((error) => {

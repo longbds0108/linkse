@@ -4,7 +4,7 @@
   var L = window.L, LD = window.LD, $ = L.$, t = L.t, fmt = L.fmt, esc = L.esc;
   var root = $('#profile');
   var handle = L.params.get('h') || LD.me.creator;
-  var cr = LD.creator(handle);
+  var cr = handle ? LD.creator(handle) : null;
 
   if (!cr) {
     L.html(root, '<div class="panel">' + L.emptyState({ icon: 'user', title: 'Không tìm thấy hồ sơ', text: 'Handle này không tồn tại hoặc creator đã tạm ẩn hồ sơ.', action: '<a class="btn btn-soft btn--plain" href="' + L.url('brand/creators.html') + '">' + esc(t('Tìm creator khác')) + '</a>' }) + '</div>');
@@ -35,8 +35,8 @@
         '</section>' +
 
         '<div class="stats profile-stats">' +
-          stat('Giá mỗi lần render', fmt.usdc(cr.price), 'USDC') +
-          stat('Thời gian duyệt trung bình', cr.avgHours, t('giờ')) +
+          stat('Giá mỗi lần render', cr.price ? fmt.usdc(cr.price) : '—', cr.price ? 'USDC' : '') +
+          stat('Thời gian duyệt trung bình', cr.avgHours == null ? '—' : fmt.int(cr.avgHours), cr.avgHours == null ? '' : t('giờ')) +
           stat('Quảng cáo đã hoàn tất', fmt.int(cr.completed), '') +
           stat('Nhãn hàng đã hợp tác', fmt.int(cr.brands), '') +
         '</div>' +

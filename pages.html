@@ -17,12 +17,11 @@
 <body data-shell="public" data-page="pages" data-no-wordmark>
   <main id="content" class="page">
     <div class="container">
-      <div class="rule-row" data-reveal><p class="micro">Mục lục</p><p class="micro">Bản dựng giao diện · Dữ liệu mẫu</p></div>
+      <div class="rule-row" data-reveal><p class="micro">Mục lục</p><p class="micro">Bản dựng giao diện · Dữ liệu thật</p></div>
       <header class="page-head">
         <h1 class="section-title" data-split>Mọi trang con, mọi trạng thái.</h1>
-        <p class="page-lede" data-reveal style="--d:160ms">Mở từng trang ở trạng thái thật, hoặc xem trước khi đang tải, trống và lỗi. Thao tác của bạn được lưu trên trình duyệt này; đặt lại bất cứ lúc nào.</p>
+        <p class="page-lede" data-reveal style="--d:160ms">Mở từng trang ở trạng thái thật, hoặc xem trước khi đang tải, trống và lỗi. Dữ liệu trên mỗi trang đến từ tài khoản và máy chủ của bạn.</p>
         <div class="row-flex" style="margin-top:22px;gap:10px;flex-wrap:wrap;--d:220ms" data-reveal>
-          <button class="btn btn-soft btn--plain" type="button" data-reset><span class="btn-label">Đặt lại dữ liệu mẫu</span></button>
           <div class="seg" role="group" aria-label="Ngôn ngữ của liên kết">
             <button type="button" aria-pressed="true" data-l="">Theo cài đặt</button>
             <button type="button" aria-pressed="false" data-l="vi">VI</button>
@@ -45,9 +44,8 @@
       { title: 'Công khai', items: [
         ['', 'index.html', 'Trang chủ', 'Mẫu gốc, giữ nguyên.', false],
         ['B1', 'login.html', 'Đăng nhập và chọn vai trò', 'Google → Creator hoặc nhãn hàng → tạo hồ sơ.', false],
-        ['B12', 'verify.html', 'Kiểm chứng quảng cáo', 'Tải file hoặc dán hash; thử các mẫu có sẵn.', false],
-        ['B12', 'verify.html?hash=' + LD.sample.revoked, 'Kiểm chứng — giấy phép đã thu hồi', '', false],
-        ['B13', 'c/index.html?h=mai-linh', 'Hồ sơ công khai của creator', 'Thử h=khong-co để xem trang không tìm thấy.', true],
+        ['B12', 'verify.html', 'Kiểm chứng quảng cáo', 'Tải file hoặc dán hash để so với biên lai trên Arc.', false],
+        ['B13', 'c/index.html', 'Hồ sơ công khai của creator', 'Thêm ?h=handle để xem hồ sơ; handle không tồn tại sẽ hiện trạng thái không tìm thấy.', true],
         ['B14', '404.html', 'Không tìm thấy trang', '', false],
         ['B14', '500.html', 'Lỗi máy chủ', '', false]
       ] },
@@ -93,15 +91,6 @@
         document.querySelectorAll('[data-l]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
         paint();
       });
-    });
-    document.querySelector('[data-reset]').addEventListener('click', function () {
-      L.confirm({ title: 'Đặt lại dữ liệu mẫu?', items: ['Mọi thao tác duyệt, rút tiền, agent và cài đặt bạn đã thử sẽ bị xóa khỏi trình duyệt này.'], confirmLabel: 'Đặt lại' })
-        .then(function (ok) {
-          if (!ok) return;
-          L.resetDemo();
-          ['likeness-role', 'likeness-role-chosen', 'likeness-dismissed'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
-          L.toast('Đã đặt lại dữ liệu mẫu');
-        });
     });
   })();
   </script>

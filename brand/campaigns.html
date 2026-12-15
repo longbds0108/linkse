@@ -45,6 +45,7 @@
               <button type="button" aria-pressed="true" data-view="table">Bảng</button>
               <button type="button" aria-pressed="false" data-view="kanban">Kanban</button>
             </div>
+            <button class="btn btn-primary btn-sm" type="button" data-new-ad><span>Gửi quảng cáo</span></button>
           </div>
         </div>
         <div id="ads"></div>
@@ -54,6 +55,39 @@
 
   <dialog class="dlg dlg--wide" id="ad-dlg" aria-labelledby="ad-title">
     <div class="dlg-body" id="ad-body"></div>
+  </dialog>
+
+  <!-- Gửi quảng cáo: nhãn hàng tải file lên, creator duyệt bản xem trước có watermark -->
+  <dialog class="dlg dlg--wide" id="up-dlg" aria-labelledby="up-title" data-sticky>
+    <form class="dlg-body" id="up-form" novalidate>
+      <div class="dlg-head">
+        <div><p class="micro">Quảng cáo mới</p><h2 class="dlg-title" id="up-title">Gửi quảng cáo cho creator duyệt</h2></div>
+        <button class="icon-btn icon-btn--sm" type="button" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>
+      </div>
+      <div class="grid grid-2 ad-detail">
+        <div class="stack" style="--gap:12px">
+          <div id="up-preview"></div>
+          <label class="btn btn-soft btn--plain" for="up-file" style="justify-content:center">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5"/><path d="M5 15v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/></svg>
+            <span>Chọn file</span>
+          </label>
+          <input class="visually-hidden" id="up-file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" aria-describedby="up-file-hint up-file-err">
+          <p class="hint" id="up-file-hint">Ảnh JPG, PNG, WebP hoặc video MP4, tối đa 3,5 MB. Creator chỉ thấy bản có watermark cho tới khi duyệt.</p>
+          <p class="err" id="up-file-err"></p>
+        </div>
+        <div class="stack" style="--gap:16px">
+          <div class="fld"><label for="up-license">Giấy phép</label><select class="select" id="up-license"></select><p class="hint" id="up-license-hint"></p><p class="err" id="up-license-err"></p></div>
+          <div class="fld"><label for="up-caption">Lời quảng cáo</label><input class="input" id="up-caption" maxlength="160" placeholder="Ví dụ: Làn da căng mọng suốt mùa Tết"><p class="err" id="up-caption-err"></p></div>
+          <div class="fld"><label for="up-script">Mô tả cảnh quay <span class="hint" style="letter-spacing:0;text-transform:none">(không bắt buộc)</span></label><textarea class="textarea" id="up-script" rows="3" maxlength="600"></textarea></div>
+          <div class="grid grid-2" style="gap:18px">
+            <div class="fld"><label for="up-channel">Kênh phát</label><select class="select" id="up-channel"></select></div>
+            <div class="fld"><label for="up-format">Định dạng</label><select class="select" id="up-format"><option value="4:5">4:5</option><option value="1:1">1:1</option><option value="9:16">9:16</option><option value="16:9">16:9</option></select></div>
+          </div>
+        </div>
+      </div>
+      <p class="form-status" id="up-status" aria-live="polite"></p>
+      <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit"><span class="btn-label">Gửi cho creator duyệt</span><span class="btn-spinner" aria-hidden="true"></span></button></div>
+    </form>
   </dialog>
 
   <script src="/api/bootstrap.js"></script>

@@ -3,3 +3,7 @@ node_modules/
 .env
 js/circle-wallet-sdk.bundle.js
 public/
+.vercel
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/31337/

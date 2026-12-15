@@ -5,53 +5,61 @@
   var result = $('#result');
   var hashInput = $('#hash');
   var status = $('#hash-status');
-  if (LD.databaseEnabled && $('[data-demo-samples]')) $('[data-demo-samples]').hidden = true;
-
-  function findReceipt(hash) {
-    hash = hash.toLowerCase();
-    return LD.ads.filter(function (a) { return a.fileHash && a.fileHash.toLowerCase() === hash; })[0];
-  }
+  var lastHash = '';
 
   function checking(label) {
     L.html(result, '<div class="panel verify-card" aria-busy="true"><div class="row-flex" style="--gap:16px"><span class="btn-spinner verify-spin" aria-hidden="true"></span><div><p class="li-title">' + esc(label) + '</p><p class="li-sub">' + esc(t('Thường mất dưới một giây.')) + '</p></div></div></div>');
   }
 
   function show(hash) {
-    var ad = findReceipt(hash);
-    if (!ad) return notFound(hash);
-    var lic = LD.license(ad.license);
-    var cr = LD.creator(lic.creator);
-    var br = LD.brands[lic.brand];
-    var bad = lic.status === 'revoked' || lic.status === 'expired';
-    var mark = bad
+    checking(t('Đang đối chiếu biên lai…'));
+    return L.api('GET', '/api/verify/' + encodeURIComponent(hash), undefined, { allowSignedOut: true }).then(function (r) {
+      if (!r.found) return notFound(hash);
+      render(r);
+    }, function (er) {
+      L.html(result, L.emptyState({ kind: 'error', title: 'Không kiểm tra được', text: er.message }));
+    });
+  }
+
+  function render(r) {
+    var ad = r.ad, lic = r.license, cr = r.creator, br = r.brand;
+    var expired = lic.status === 'expired' || (lic.status === 'active' && lic.expiresAt && lic.expiresAt < Date.now());
+    var revoked = lic.status === 'revoked';
+    var bad = revoked || expired;
+    var chainOk = r.onchain && r.onchain.matches;
+    var mark = bad || !chainOk
       ? '<div class="big-mark" style="--c:var(--warn)">' + L.icon('alert') + '</div>'
       : '<div class="big-mark">' + L.icon('check') + '</div>';
-    var title = lic.status === 'revoked' ? t('Có biên lai, nhưng giấy phép đã bị thu hồi')
-      : lic.status === 'expired' ? t('Có biên lai, nhưng giấy phép đã hết hạn')
+    var title = revoked ? t('Có biên lai, nhưng giấy phép đã bị thu hồi')
+      : expired ? t('Có biên lai, nhưng giấy phép đã hết hạn')
       : t('Quảng cáo hợp lệ');
-    var lede = lic.status === 'revoked' ? t('Quảng cáo được tạo hợp lệ ngày {d}, nhưng creator đã thu hồi quyền dùng ngày {r}. Không được tiếp tục phát quảng cáo này.', { d: fmt.date(ad.renderedAt), r: fmt.date(lic.revokedAt) })
-      : lic.status === 'expired' ? t('Quảng cáo được tạo hợp lệ ngày {d}, nhưng quyền dùng đã hết hạn ngày {e}. Không được tiếp tục phát quảng cáo này.', { d: fmt.date(ad.renderedAt), e: fmt.date(lic.expiresAt) })
+    var lede = revoked ? t('Quảng cáo được tạo hợp lệ ngày {d}, nhưng creator đã thu hồi quyền dùng ngày {r}. Không được tiếp tục phát quảng cáo này.', { d: fmt.date(ad.renderedAt), r: fmt.date(lic.revokedAt) })
+      : expired ? t('Quảng cáo được tạo hợp lệ ngày {d}, nhưng quyền dùng đã hết hạn ngày {e}. Không được tiếp tục phát quảng cáo này.', { d: fmt.date(ad.renderedAt), e: fmt.date(lic.expiresAt) })
       : t('Creator đã duyệt quảng cáo này và giấy phép vẫn còn hiệu lực.');
+    var shownStatus = expired && lic.status === 'active' ? 'expired' : lic.status;
+    var verified = cr.kycStatus === 'verified';
 
     L.html(result,
       '<article class="panel verify-card" data-reveal>' +
       '<header class="verify-head">' + mark + '<div><h2 class="page-title verify-res-title">' + esc(title) + '</h2><p class="page-lede">' + esc(lede) + '</p></div></header>' +
       (bad ? '<div class="banner banner--warn"><span class="banner-ico">' + L.icon('alert') + '</span><div><strong>' + esc(t('Cảnh báo')) + '</strong>' + esc(t('Nếu bạn thấy quảng cáo này đang chạy, hãy báo cho chúng tôi.')) + '</div><button class="btn btn-soft btn--plain btn-sm" type="button" data-open="report-dlg">' + esc(t('Báo cáo')) + '</button></div>' : '') +
+      (!chainOk ? '<div class="banner banner--warn"><span class="banner-ico">' + L.icon('info') + '</span><div><strong>' + esc(t('Chưa đối chiếu được trên mạng Arc')) + '</strong>' + esc(t(r.onchain ? 'Biên lai trên mạng Arc không khớp với hồ sơ của Likeness.' : 'Không đọc được biên lai trên mạng Arc lúc này. Thử lại sau ít phút.')) + '</div></div>' : '') +
       '<div class="grid grid-2 verify-grid">' +
-      '<div class="well"><p class="micro">' + esc(t('Creator')) + '</p><a class="row-flex verify-who" href="' + L.url('c/index.html?h=' + cr.handle) + '">' + L.ava(cr.name, 'lg', false, cr.avatar) + '<span><span class="li-title" translate="no">' + esc(cr.name) + '</span><span class="verified">' + L.icon('shield') + esc(t('Đã xác minh danh tính')) + '</span></span></a></div>' +
-      '<div class="well"><p class="micro">' + esc(t('Nhãn hàng')) + '</p><div class="row-flex verify-who">' + L.ava(br.name, 'lg', true) + '<span><span class="li-title" translate="no">' + esc(br.name) + '</span><span class="verified">' + L.icon('shield') + esc(t('Doanh nghiệp đã xác minh')) + '</span></span></div></div>' +
+      '<div class="well"><p class="micro">' + esc(t('Creator')) + '</p><a class="row-flex verify-who" href="' + L.url('c/index.html?h=' + encodeURIComponent(cr.handle)) + '">' + L.ava(cr.name, 'lg', false, cr.avatar) + '<span><span class="li-title" translate="no">' + esc(cr.name) + '</span><span class="verified">' + L.icon(verified ? 'shield' : 'info') + esc(t(verified ? 'Đã xác minh danh tính' : 'Chưa xác minh danh tính')) + '</span></span></a></div>' +
+      '<div class="well"><p class="micro">' + esc(t('Nhãn hàng')) + '</p><div class="row-flex verify-who">' + L.ava(br.name, 'lg', true) + '<span><span class="li-title" translate="no">' + esc(br.name) + '</span>' + (br.category ? '<span class="verified">' + esc(L.catLabel(br.category)) + '</span>' : '') + '</span></div></div>' +
       '</div>' +
       '<dl class="kv">' +
       '<div><dt>' + esc(t('Ngày tạo quảng cáo')) + '</dt><dd>' + fmt.dateTime(ad.renderedAt) + '</dd></div>' +
-      '<div><dt>' + esc(t('Kênh được phép')) + '</dt><dd>' + esc(L.chList(lic.channels)) + '</dd></div>' +
-      '<div><dt>' + esc(t('Quyền dùng đến')) + '</dt><dd>' + fmt.date(lic.revokedAt || lic.expiresAt) + '</dd></div>' +
-      '<div><dt>' + esc(t('Trạng thái giấy phép hiện tại')) + '</dt><dd>' + L.licBadge(lic) + '</dd></div>' +
+      '<div><dt>' + esc(t('Kênh được phép')) + '</dt><dd>' + esc(L.chList(lic.channels || [])) + '</dd></div>' +
+      '<div><dt>' + esc(t('Quyền dùng đến')) + '</dt><dd>' + (lic.revokedAt || lic.expiresAt ? fmt.date(lic.revokedAt || lic.expiresAt) : '—') + '</dd></div>' +
+      '<div><dt>' + esc(t('Trạng thái giấy phép hiện tại')) + '</dt><dd>' + L.badge('license', shownStatus) + '</dd></div>' +
       '<div><dt>' + esc(t('Mã giấy phép')) + '</dt><dd translate="no">' + esc(lic.id) + '</dd></div>' +
       '</dl>' +
       '<details class="more"><summary>' + esc(t('Chi tiết kỹ thuật')) + '</summary><div class="stack" style="--gap:10px">' +
-      '<p class="hint">' + esc(t('Mã hash SHA-256 của file')) + '</p><p class="hash">' + esc(ad.fileHash) + '</p>' +
-      '<p class="hint">' + esc(t('Biên lai được ghi trên mạng Arc trong giao dịch')) + '</p><p class="hash">' + esc(ad.tx) + '</p>' +
-      '<a class="text-link" href="' + LD.EXPLORER + '/tx/' + ad.tx + '" target="_blank" rel="noopener">' + esc(t('Xem giao dịch trên trình duyệt khối của Arc')) + ' ' + L.icon('external') + '</a>' +
+      '<p class="hint">' + esc(t('Mã hash SHA-256 của file')) + '</p><p class="hash">' + esc(r.hash) + '</p>' +
+      (ad.tx ? '<p class="hint">' + esc(t('Biên lai được ghi trên mạng Arc trong giao dịch')) + '</p><p class="hash">' + esc(ad.tx) + '</p>' +
+      '<a class="text-link" href="' + esc((r.explorer || LD.EXPLORER) + '/tx/' + ad.tx) + '" target="_blank" rel="noopener">' + esc(t('Xem giao dịch trên trình duyệt khối của Arc')) + ' ' + L.icon('external') + '</a>' : '') +
+      (r.onchain ? '<p class="hint">' + esc(t('Biên lai trên chuỗi: ghi lúc {d}, {m}.', { d: fmt.dateTime(r.onchain.settledAt), m: fmt.money(r.onchain.amount) })) + '</p>' : '') +
       '</div></details>' +
       '<div class="row-flex verify-again"><button class="btn btn-soft btn--plain" type="button" data-again>' + esc(t('Kiểm tra file khác')) + '</button><button class="text-link" type="button" data-open="report-dlg">' + esc(t('Báo cáo sử dụng trái phép')) + '</button></div>' +
       '</article>');
@@ -99,21 +107,8 @@
     status.textContent = '';
     var btn = this.querySelector('button');
     L.btnLoading(btn, true);
-    if (LD.databaseEnabled) {
-      L.btnLoading(btn, false);
-      L.html(result, '<div class="panel verify-card"><h2 class="panel-title">' + esc(t('Sổ xác minh chưa được kết nối')) + '</h2><p class="page-lede">' + esc(t('Ứng dụng hiện chưa có ledger on-chain để đối chiếu biên lai. Không thể kết luận file hợp lệ hoặc không hợp lệ.')) + '</p></div>');
-      return;
-    }
-    checking(t('Đang đối chiếu biên lai…'));
-    setTimeout(function () { L.btnLoading(btn, false); show(v); }, 700);
-  });
-
-  $$('[data-sample]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var k = b.getAttribute('data-sample');
-      hashInput.value = k === 'none' ? '9b1f0e2d3c4a5b6c7d8e9f00112233445566778899aabbccddeeff0011223344' : LD.sample[k].fileHash;
-      $('#hash-form').requestSubmit();
-    });
+    lastHash = v.toLowerCase();
+    show(lastHash).then(function () { L.btnLoading(btn, false); });
   });
 
   /* ---------- file → SHA-256 trong trình duyệt ---------- */
@@ -134,7 +129,8 @@
     f.arrayBuffer().then(function (buf) { return crypto.subtle.digest('SHA-256', buf); }).then(function (d) {
       var hex = Array.prototype.map.call(new Uint8Array(d), function (x) { return x.toString(16).padStart(2, '0'); }).join('');
       hashInput.value = hex;
-      setTimeout(function () { show(hex); }, 300);
+      lastHash = hex;
+      show(hex);
     }).catch(function () {
       L.html(result, L.emptyState({ kind: 'error', title: 'Không đọc được file', text: 'Thử lại với một file khác, hoặc dán mã hash.' }));
     });
@@ -148,16 +144,22 @@
     if (!em.value.trim() || !em.checkValidity()) { er.textContent = t('Nhập email để chúng tôi phản hồi.'); em.setAttribute('aria-invalid', 'true'); em.focus(); return; }
     er.textContent = ''; em.removeAttribute('aria-invalid');
     var btn = this.querySelector('[type=submit]');
+    var form = e.target;
     L.btnLoading(btn, true);
-    setTimeout(function () {
+    L.api('POST', '/api/reports', {
+      email: em.value.trim(), link: $('#r-link').value.trim(), who: $('#r-who').selectedIndex, description: $('#r-desc').value.trim(), hash: lastHash
+    }, { allowSignedOut: true }).then(function (r) {
       L.btnLoading(btn, false);
       L.closeDialog('report-dlg');
-      e.target.reset();
-      L.toast('Đã gửi báo cáo. Mã hồ sơ: RP-{n}', { vars: { n: 4100 + Math.floor(Math.random() * 800) } });
-    }, 900);
+      form.reset();
+      L.toast('Đã gửi báo cáo. Mã hồ sơ: {n}', { vars: { n: r.id } });
+    }, function (er) {
+      L.btnLoading(btn, false);
+      L.toast(er.message, { kind: 'error' });
+    });
   });
 
   // mở từ biên lai: verify.html?hash=…
   var q = L.params.get('hash');
-  if (q) { hashInput.value = q; setTimeout(function () { $('#hash-form').requestSubmit(); }, 50); }
+  if (q) { hashInput.value = q; $('#hash-form').requestSubmit(); }
 })();

@@ -17,6 +17,7 @@ Nguồn gốc: rút từ trang chủ (`styles.css`, phong cách clay sáng). Tra
 | `--text-muted` | `#63636c` | Chú thích, nhãn bảng | 5.04 |
 | `--text-tone` | `#83838c` | Vế thứ hai của tiêu đề lớn | 3.18 (**chỉ chữ ≥ 24px**) |
 | `--accent` | `#3b5a9a` | Liên kết, trạng thái thông tin (màu duy nhất có sắc) | 5.71 |
+| `--chart` *(mới)* | `#0135ff` | Cột biểu đồ (thẻ Kiểm chứng ở trang chủ, biểu đồ thu nhập); cột rê chuột `#0029c7`, cột bằng 0 giữ màu nền | 6.02 (đồ họa, cần ≥ 3) |
 | `--ok` *(mới)* | `#2c6e49` | Đang hiệu lực, Hoàn tất, thành công | 5.18 |
 | `--warn` *(mới)* | `#8a5a00` | Chờ duyệt, sắp hết hạn | 5.02 |
 | `--danger` *(mới)* | `#8f1d1d` | Từ chối, thu hồi, hành động nguy hiểm (trùng đỏ của `.form-status.is-error`) | 7.54 |

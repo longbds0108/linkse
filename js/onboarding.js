@@ -8,9 +8,13 @@
   var kyc = draft.kyc || 'idle';
   var photos = []; // {id, url, w, h, q: good|ok|small, name}
   var termsApi = null;
-  var dbMode = Boolean(window.LIKENESS_BOOTSTRAP && window.LIKENESS_BOOTSTRAP.databaseEnabled);
-  if (dbMode) kyc = 'idle';
-  var taken = LD.creators.map(function (c) { return c.handle; }).filter(function (h) { return h !== 'mai-linh'; });
+  var dbMode = true; // xác minh danh tính chưa có nhà cung cấp: hồ sơ hiện "Chưa xác minh danh tính"
+  kyc = 'idle';
+  var existing = LD.creatorProfile; // sửa lại hồ sơ đã có
+  var taken = LD.creators.map(function (c) { return c.handle; }).filter(function (h) { return !existing || h !== existing.handle; });
+  if (existing && !draft.name) {
+    draft = Object.assign({}, draft, { name: existing.displayName, handle: existing.handle, country: existing.country, bio: existing.bio || '', avatar: existing.avatar || '', terms: existing.terms && existing.terms.price ? existing.terms : undefined });
+  }
 
   var name = $('#name'), handle = $('#handle'), country = $('#country'), bio = $('#bio');
   name.value = draft.name || '';
@@ -92,7 +96,7 @@
   function paintKyc() {
     kycBox.setAttribute('data-kyc', kyc);
     $$('[data-kyc-view]', kycBox).forEach(function (v) { v.hidden = v.getAttribute('data-kyc-view') !== kyc; });
-    $('.ob-demo').hidden = kyc === 'ok' || kyc === 'retry';
+    $('.ob-demo').hidden = true;
   }
   $$('[data-kyc-start]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -141,12 +145,13 @@
     paintPhotos();
   });
   function addFiles(files) {
-    var list = Array.prototype.slice.call(files).filter(function (f) { return /^image\//.test(f.type) || /\.heic$/i.test(f.name); });
+    var list = Array.prototype.slice.call(files).filter(function (f) { return /^image\/(jpeg|png|webp)$/.test(f.type); });
+    if (list.length < files.length) L.toast('Chỉ nhận ảnh JPG, PNG hoặc WebP.', { kind: 'error' });
     var room = MAX - photos.length;
     if (list.length > room) L.toast('Chỉ thêm được {n} ảnh nữa (tối đa {max}).', { kind: 'error', vars: { n: Math.max(0, room), max: MAX } });
     list.slice(0, Math.max(0, room)).forEach(function (f) {
       var url = URL.createObjectURL(f);
-      var p = { id: 'p' + Math.random().toString(36).slice(2, 8), url: url, q: 'ok', name: f.name };
+      var p = { id: 'p' + Math.random().toString(36).slice(2, 8), url: url, q: 'ok', name: f.name, file: f };
       photos.push(p);
       var img = new Image();
       img.onload = function () {
@@ -163,20 +168,10 @@
   ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function () { drop.classList.remove('is-over'); }); });
   drop.addEventListener('drop', function (e) { e.preventDefault(); addFiles(e.dataTransfer.files); });
   $('#photos').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
-  $('[data-sample-photos]').addEventListener('click', function () {
-    var room = MAX - photos.length;
-    for (var i = 0; i < Math.min(MAX, room); i++) {
-      var tilt = [-14, -7, 0, 7, 14][i % 5];
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><radialGradient id="g" cx=".4" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfd2d8"/></radialGradient></defs><rect width="200" height="200" fill="#e6e7ea"/>' +
-        '<g transform="rotate(' + tilt + ' 100 110)"><path d="M30 200c6-50 34-74 70-74s64 24 70 74z" fill="#d3d5db"/><ellipse cx="100" cy="88" rx="38" ry="46" fill="url(#g)"/><path d="M62 86c-2-40 22-60 44-58 28 2 40 26 32 60-6-22-22-34-40-36-18 0-32 12-36 34z" fill="#9fa3ad"/></g></svg>';
-      photos.push({ id: 's' + Date.now() + i, url: 'data:image/svg+xml,' + encodeURIComponent(svg), q: 'good', name: 'mau-' + (i + 1) });
-    }
-    paintPhotos();
-  });
   paintPhotos();
   function validate3() {
     var n = validCount();
-    if (n >= MIN) return true;
+    if (n >= MIN || (!photos.length && LD.photos >= MIN)) return true;
     $('#photo-err').textContent = t('Tải lên ít nhất 1 ảnh hợp lệ để tiếp tục.');
     return false;
   }
@@ -185,7 +180,8 @@
   function mountTerms() {
     if (termsApi) return;
     var r = window.TermsForm.marketRange(['beauty', 'fashion']) || [30, 60];
-    var v = draft.terms || { price: Math.round((r[0] + r[1]) / 2), categories: ['fashion', 'beauty'], channels: ['social', 'web'], maxRenders: 10, maxDays: 60, note: '' };
+    var r2 = window.TermsForm.marketRange(['beauty', 'fashion']) ? r : [1, 5];
+    var v = draft.terms || { price: Math.round((r2[0] + r2[1]) / 2 * 10) / 10, categories: ['fashion', 'beauty'], channels: ['social', 'web'], maxRenders: 10, maxDays: 60, note: '' };
     termsApi = window.TermsForm.render($('#ob-terms'), v, { compact: true, idPrefix: 'ob' });
   }
 
@@ -219,56 +215,73 @@
     finish();
   });
 
+  // ảnh tham chiếu được thu về JPEG ≤ 2048 px trước khi tải lên (máy chủ nhận tối đa 3 MB mỗi ảnh)
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+        if (k === 1 && file.size <= 2.8 * 1024 * 1024) { URL.revokeObjectURL(url); resolve(file); return; }
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { if (b) resolve(b); else reject(new Error(t('Không đọc được ảnh.'))); }, 'image/jpeg', 0.9);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error(t('Không đọc được ảnh.'))); };
+      img.src = url;
+    });
+  }
+  function uploadPhotos() {
+    var list = photos.filter(function (p) { return p.file && p.q !== 'small'; });
+    if (!list.length) return Promise.resolve();
+    // thay toàn bộ ảnh cũ bằng bộ ảnh mới
+    var start = LD.photos ? L.api('DELETE', '/api/profile/creator/photos') : Promise.resolve();
+    return list.reduce(function (chain, p) {
+      return chain.then(function () { return shrink(p.file); }).then(function (blob) {
+        return L.api('POST', '/api/profile/creator/photos?name=' + encodeURIComponent(p.name || 'photo'), blob);
+      });
+    }, start);
+  }
+
   function finish() {
     var btn = $('[data-next]');
     L.btnLoading(btn, true);
-    setTimeout(async function () {
-      var tv = termsApi.get();
-      var me = LD.creator(LD.me.creator);
-      try {
-        var configResponse = await fetch('/api/config', { credentials: 'same-origin' });
-        var config = await configResponse.json();
-        if (config.databaseEnabled) {
-          var response = await fetch('/api/profile/creator', {
-            method: 'PUT', credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              handle: handle.value.trim(),
-              displayName: name.value.trim(),
-              country: country.value,
-              bio: bio.value.trim(),
-              avatar: draft.avatar || '',
-              terms: tv
-            })
-          });
-          var result = await response.json();
-          if (!response.ok) throw new Error(result.error || t('Không lưu được hồ sơ creator.'));
-        }
-      } catch (error) {
-        L.btnLoading(btn, false);
-        L.toast(error.message || t('Không lưu được hồ sơ creator.'), { kind: 'error' });
-        return;
-      }
-      L.setDemo('profile', { name: name.value.trim(), bio: bio.value.trim(), country: country.value, avatar: draft.avatar || '' });
-      try {
-        var googleSub = localStorage.getItem('likeness-google-sub');
-        if (googleSub) localStorage.setItem('likeness-creator-profile:' + googleSub, JSON.stringify({ name: name.value.trim(), bio: bio.value.trim(), country: country.value, avatar: draft.avatar || '' }));
-      } catch (e) {}
-      L.setDemo('terms', Object.assign({}, tv, { termsVersion: me.termsVersion }));
+    var tv = termsApi.get();
+    var prevVersion = existing && existing.terms ? Number(existing.terms.termsVersion || 1) : 0;
+    L.api('PUT', '/api/profile/creator', {
+      handle: handle.value.trim(),
+      displayName: name.value.trim(),
+      country: country.value,
+      bio: bio.value.trim(),
+      avatar: draft.avatar && draft.avatar.indexOf('data:') === 0 ? draft.avatar : '',
+      terms: Object.assign({}, tv, { termsVersion: prevVersion ? prevVersion + 1 : 1 })
+    }).then(function (res) {
+      LD.me.creator = res.profile.handle;
+      return uploadPhotos().then(function () { return res; }, function (er) {
+        L.toast(t('Đã lưu hồ sơ, nhưng chưa tải được ảnh: {e}', { e: er.message }), { kind: 'error', duration: 7000 });
+        return res;
+      });
+    }).then(function (res) {
       try { localStorage.removeItem(KEY); } catch (e) {}
       $('#ob-form').hidden = true;
       $('[data-stepper]').hidden = true;
       $('[data-step-count]').textContent = t('Hoàn tất');
       var done = $('[data-ob="done"]');
       done.hidden = false;
-      $('[data-done-profile]').href = L.url('c/index.html?h=' + LD.me.creator);
+      $('[data-done-profile]').href = L.url('c/index.html?h=' + res.profile.handle);
       // nạp hiệu ứng gợn sóng của trang chủ cho màn hình chúc mừng
       var s = document.createElement('script');
       s.src = L.url('ripple.js');
       document.body.appendChild(s);
       L.initMagnetic(done);
       $('#done-title').focus();
-    }, 900);
+    }, function (error) {
+      L.btnLoading(btn, false);
+      if (error.status === 409) { go(1, true); err('handle-err', error.message, handle); }
+      L.toast(error.message || t('Không lưu được hồ sơ creator.'), { kind: 'error' });
+    });
   }
 
   go(step, false);

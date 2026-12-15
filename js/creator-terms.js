@@ -64,35 +64,22 @@
     var v = api.get();
     L.btnLoading(saveBtn, true);
     stateEl.textContent = t('Đang lưu…');
-    setTimeout(async function () {
+    var patch = Object.assign({}, v, { termsVersion: me.termsVersion + 1 });
+    L.api('PUT', '/api/profile/creator', { handle: me.handle, displayName: me.name, country: me.country, bio: me.bio, terms: patch }).then(function (res) {
       L.btnLoading(saveBtn, false);
-      var patch = Object.assign({}, v, { termsVersion: me.termsVersion + 1 });
-      if (LD.databaseEnabled) {
-        try {
-          var response = await fetch('/api/profile/creator', {
-            method: 'PUT', credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ handle: me.handle, displayName: me.name, country: me.country, bio: me.bio, terms: patch })
-          });
-          var result = await response.json();
-          if (!response.ok) throw new Error(result.error || 'Không lưu được điều khoản.');
-        } catch (error) {
-          saveBtn.disabled = false;
-          resetBtn.disabled = false;
-          stateEl.textContent = error.message || t('Không lưu được điều khoản.');
-          return;
-        }
-      }
-      me.termsVersion += 1;
-      Object.assign(me, patch);
-      L.setDemo('terms', patch);
+      Object.assign(me, patch, { termsVersion: res.profile.terms.termsVersion });
       saved = snapshot(me);
       saveBtn.disabled = true;
       resetBtn.disabled = true;
       stateEl.textContent = t('Đã lưu lúc {time}', { time: fmt.time(Date.now()) });
       paintVersion();
       L.toast('Đã lưu điều khoản phiên bản {v}', { vars: { v: me.termsVersion } });
-    }, 900);
+    }, function (error) {
+      L.btnLoading(saveBtn, false);
+      saveBtn.disabled = false;
+      resetBtn.disabled = false;
+      stateEl.textContent = error.message || t('Không lưu được điều khoản.');
+    });
   });
 
   window.addEventListener('beforeunload', function (e) {

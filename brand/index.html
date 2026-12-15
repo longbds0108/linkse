@@ -20,7 +20,7 @@
         <div class="rule-row" data-reveal><p class="micro">Tổng quan</p><p class="micro" data-today></p></div>
         <div class="page-title-row">
           <div>
-            <h1 class="page-title" data-split data-hello>Lumi Skincare</h1>
+            <h1 class="page-title" data-split data-hello>&nbsp;</h1>
             <p class="page-lede" data-reveal style="--d:160ms">Chi phí, tiến độ và quyền sử dụng của mọi quảng cáo, ở một nơi.</p>
           </div>
           <div class="page-actions" data-reveal style="--d:220ms">
@@ -58,7 +58,7 @@
     </div>
   </main>
 
-  <!-- Nạp tiền: 2 bước (cho phép → nạp) -->
+  <!-- Nạp tiền: 2 bước (cho phép → nạp), xác nhận trong Circle, máy chủ kiểm tra trên Arc -->
   <dialog class="dlg" id="dep-dlg" aria-labelledby="dep-title" data-sticky>
     <form class="dlg-body" id="dep-form" novalidate>
       <div class="dlg-head">
@@ -68,15 +68,16 @@
       <p class="dlg-text">Tiền nạp vào là số dư tự do. Khi creator duyệt giấy phép, phần tiền tương ứng được giữ lại và chỉ trả cho creator sau mỗi quảng cáo hoàn tất. Bạn rút số dư tự do bất cứ lúc nào.</p>
       <div class="fld">
         <label for="dep-amount">Số tiền</label>
-        <div class="affix"><input class="input num" id="dep-amount" type="number" inputmode="decimal" min="50" step="1" value="2000" aria-describedby="dep-err"><span>USDC</span></div>
-        <div class="chips" style="margin-top:4px"><button class="chip" type="button" data-amt="500">500</button><button class="chip" type="button" data-amt="2000">2.000</button><button class="chip" type="button" data-amt="5000">5.000</button></div>
+        <div class="affix"><input class="input num" id="dep-amount" type="number" inputmode="decimal" min="0.01" step="any" value="5" aria-describedby="dep-hint dep-err"><span>USDC</span></div>
+        <div class="chips" style="margin-top:4px"><button class="chip" type="button" data-amt="1">1</button><button class="chip" type="button" data-amt="5">5</button><button class="chip" type="button" data-amt="10">10</button></div>
+        <p class="hint" id="dep-hint"></p>
         <p class="err" id="dep-err"></p>
       </div>
       <ol class="dep-steps" data-dep-steps>
         <li data-s="approve"><span class="tl-dot" aria-hidden="true"></span><div><p class="tl-title">1. Cho phép dùng USDC</p><p class="tl-sub" data-sub>Ví của bạn xác nhận cho Likeness chuyển đúng số tiền này.</p></div></li>
         <li data-s="deposit"><span class="tl-dot" aria-hidden="true"></span><div><p class="tl-title">2. Nạp vào ví ký quỹ</p><p class="tl-sub" data-sub>Tiền chuyển vào ví ký quỹ trên mạng Arc.</p></div></li>
       </ol>
-      <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit" data-dep-go><span class="btn-label">Bắt đầu nạp</span><span class="btn-spinner" aria-hidden="true"></span></button></div>
+      <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit" data-dep-go><span class="btn-label">Xác nhận trong Circle</span><span class="btn-spinner" aria-hidden="true"></span></button></div>
     </form>
   </dialog>
 
@@ -86,18 +87,17 @@
         <h2 class="dlg-title" id="bwd-title">Rút số dư tự do</h2>
         <button class="icon-btn icon-btn--sm" type="button" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>
       </div>
-      <p class="dlg-text">Chỉ rút được số dư tự do. Tiền đang giữ cho giấy phép sẽ thành số dư tự do khi giấy phép hết hạn hoặc bị thu hồi.</p>
+      <p class="dlg-text">Chỉ rút được số dư tự do. Tiền về lại ví Circle của nhãn hàng. Tiền đang giữ cho giấy phép sẽ thành số dư tự do khi giấy phép hết hạn hoặc bị thu hồi.</p>
       <div class="fld">
         <label for="bwd-amount">Số tiền</label>
-        <div class="affix"><input class="input num" id="bwd-amount" type="number" inputmode="decimal" min="1" step="1" aria-describedby="bwd-hint bwd-err"><span>USDC</span></div>
+        <div class="affix"><input class="input num" id="bwd-amount" type="number" inputmode="decimal" min="0.01" step="any" aria-describedby="bwd-hint bwd-err"><span>USDC</span></div>
         <p class="hint" id="bwd-hint"></p><p class="err" id="bwd-err"></p>
       </div>
       <div class="fld">
-        <label for="bwd-addr">Ví nhận</label>
-        <input class="input" id="bwd-addr" value="0x3fA9b2C41d07E8f6a1B2c3D4e5F60718293a4B5c" spellcheck="false" translate="no">
-        <p class="err" id="bwd-addr-err"></p>
+        <p class="micro">Ví nhận</p>
+        <p class="hint" id="bwd-addr" translate="no"></p>
       </div>
-      <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit"><span class="btn-label">Rút tiền</span><span class="btn-spinner" aria-hidden="true"></span></button></div>
+      <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit"><span class="btn-label">Xác nhận trong Circle</span><span class="btn-spinner" aria-hidden="true"></span></button></div>
     </form>
   </dialog>
 
@@ -105,6 +105,8 @@
   <script src="../data.js"></script>
   <script src="../i18n-app.js"></script>
   <script src="../app.js"></script>
+  <script src="../js/circle-wallet-sdk.bundle.js"></script>
+  <script src="../js/circle-wallet-flow.js"></script>
   <script src="../js/brand-home.js"></script>
 </body>
 </html>

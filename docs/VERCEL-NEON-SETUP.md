@@ -15,7 +15,7 @@ Run this from the project root:
 npm run db:migrate
 ```
 
-The migration creates the account, persistent session, creator profile, brand profile, agent, proposal, and audit tables.
+The migration creates the account, persistent session, creator profile, brand profile, agent, license, ad, withdrawal, escrow transaction, notification, reference photo, abuse report, and audit tables. It applies 34 statements.
 
 ## 3. Connect the repository to Vercel
 
@@ -32,8 +32,14 @@ Add these Environment Variables for Production, Preview, and Development as appr
 | `CIRCLE_API_KEY` | Circle API key; use a production key only for production |
 | `CIRCLE_BLOCKCHAIN` | `ARC-TESTNET` while testing |
 | `CIRCLE_ACCOUNT_TYPE` | `SCA` |
+| `ESCROW_ADDRESS` | Địa chỉ contract LikenessEscrow trên Arc Testnet (`0x9244e2a72A6e4D7feC569F7F1D6E6C02eeE083F4`) |
+| `OPERATOR_PRIVATE_KEY` | Khóa ví vận hành của Likeness, dùng để ký `lockLicense`, `settleRender`, `closeLicense`. Server only; ví này cần USDC thử nghiệm để trả phí gas |
+| `ARC_RPC_URL` | RPC của Arc Testnet, mặc định `https://rpc.testnet.arc.io` |
+| `FEE_BPS` | Phí nền tảng theo basis points, mặc định `1000` (10%). Phải khớp với contract |
 
-Never add private keys or API secrets to source code or frontend variables.
+`OPERATOR_PRIVATE_KEY` is a server secret. Never add it to source code, frontend variables, or chat. Run the migration again after changing the schema; it is idempotent.
+
+Run `npm run db:migrate` against the Neon database (with `DATABASE_URL` set locally) whenever `db/schema.sql` changes. The Vercel build also runs the migration.
 
 ## 4. Configure provider origins
 
@@ -41,6 +47,8 @@ Add the deployed Vercel domain to the authorized JavaScript origins in Google Cl
 
 ## Data scope
 
-This schema makes Google accounts, persistent sign-in sessions, selected role, creator and brand profiles, small creator avatars, brand agents, transaction proposals, and audit events database-backed. Circle's User-Controlled Wallet still signs the USDC transfer after the brand confirms a saved proposal.
+All app data is read from Neon through the server. Account, roles, creator and brand profiles, creator terms, reference photos, licenses, ads, agents, notifications, withdrawals and escrow transactions come from the database. Wallet balances and escrow state are read from Arc Testnet.
 
-Marketplace licenses, creator reference photos, campaign and ad records, inbox, earnings, withdrawals, and real-time wallet balances are not database-backed yet. The KYC control is not an identity verification service; database-backed onboarding leaves profiles unverified. Agent proposals are entered through the current dashboard form; an external autonomous agent API is not connected yet.
+Brands fund the escrow contract (deposit); licenses lock funds on Arc when a creator approves; settlement and refunds run on Arc. Circle User-Controlled Wallets sign each user's transfers after a Google sign-in.
+
+Identity verification (KYC) is not connected: profiles show as unverified. Agent integration is available through the REST API described in `docs/AGENT-API.md`.
