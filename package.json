@@ -6,6 +6,7 @@
   "scripts": {
     "build:circle-sdk": "node scripts/build-circle-sdk.js",
     "build:public": "node scripts/build-public.js",
+    "docs:build": "node scripts/build-docs.js",
     "build": "npm run build:circle-sdk && npm run build:public",
     "prestart": "npm run build",
     "start": "node server.js",
@@ -27,5 +28,8 @@
     "google-auth-library": "^9.15.1",
     "pg": "^8.23.1",
     "viem": "^2.58.13"
+  },
+  "devDependencies": {
+    "marked": "^15.0.12"
   }
 }

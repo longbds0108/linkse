@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kế hoạch xây dựng Likeness trên Arc — Likeness</title>
+  <meta name="description" content="Kế hoạch xây dựng Likeness trên Arc: mục tiêu, kiến trúc, contract, lộ trình và rủi ro.">
+  <meta name="theme-color" content="#ececee">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111113'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%23ececee' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..600&display=swap">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../app.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body data-shell="public" data-page="plan">
+  <main id="content" class="page">
+    <div class="container">
+      <div class="rule-row" data-reveal>
+        <p class="micro">Tài liệu</p>
+        <p class="micro">Cập nhật 08/12/2026</p>
+      </div>
+
+      <header class="doc-head">
+        <h1 class="section-title" data-split>Kế hoạch xây dựng Likeness trên Arc</h1>
+      </header>
+
+      <div class="doc-layout">
+        <nav class="doc-toc" aria-label="Mục lục">
+          <p class="micro">Mục lục</p>
+          <ol><li><a href="#tong-quan">Tổng quan</a></li><li><a href="#kien-truc-he-thong">Kiến trúc hệ thống</a></li><li><a href="#luong-nghiep-vu-chinh">Luồng nghiệp vụ chính</a></li><li><a href="#thiet-ke-smart-contract-tren-arc">Thiết kế smart contract trên Arc</a></li><li><a href="#backend-ai-render-va-luu-tru">Backend, AI render và lưu trữ</a></li><li><a href="#frontend-va-trai-nghiem-nguoi-dung">Frontend và trải nghiệm người dùng</a></li><li><a href="#bao-mat-quyen-rieng-tu-phap-ly">Bảo mật, quyền riêng tư, pháp lý</a></li><li><a href="#lo-trinh-theo-giai-doan">Lộ trình theo giai đoạn</a></li><li><a href="#doi-ngu-chi-phi-rui-ro-va-buoc-tiep-theo">Đội ngũ, chi phí, rủi ro và bước tiếp theo</a></li><li><a href="#nguon">Nguồn</a></li></ol>
+        </nav>
+        <article class="panel doc-prose">
+<h2 id="tong-quan">Tổng quan</h2>
+<p>Likeness trên Arc là một chợ cấp phép gương mặt cho quảng cáo do AI tạo: creator đặt điều khoản, agent của nhãn hàng đề xuất quảng cáo, creator duyệt từng quảng cáo, và tiền USDC chỉ được trả khi quảng cáo đã render xong. MVP mất khoảng 14–16 tuần với đội 4–5 người.</p>
+<p><strong>Vì sao chọn Arc</strong></p>
+<ul>
+<li>Phí gas trả bằng USDC, xác nhận dưới 1 giây: creator nhận tiền ổn định, nhãn hàng không cần giữ token biến động.</li>
+<li>Arc được thiết kế cho AI agent làm tác nhân kinh tế, có sẵn Agent Wallets, nanopayments qua Circle Gateway và Arc Portal để đặt hạn mức chi tiêu cho agent.</li>
+<li>Tương thích EVM: viết contract bằng Solidity, dùng Foundry/Hardhat, viem, wagmi như trên Ethereum.</li>
+<li>Mainnet đã chạy từ 16/9/2026, validator là các tổ chức tài chính lớn: dễ thuyết phục nhãn hàng doanh nghiệp.</li>
+</ul>
+<p><strong>Mục tiêu MVP</strong></p>
+<ol>
+<li>Creator đăng ký, xác minh danh tính, tải ảnh tham chiếu và đặt điều khoản cấp phép.</li>
+<li>Nhãn hàng nạp USDC vào escrow, agent đề xuất quảng cáo trong phạm vi điều khoản.</li>
+<li>Creator duyệt giấy phép và từng quảng cáo; hệ thống render, ghi hash lên Arc và trả tiền.</li>
+<li>Creator thu hồi giấy phép bằng một giao dịch, các quảng cáo đang chờ được hoàn tiền.</li>
+<li>Trang kiểm chứng công khai: ai cũng tra được biên lai và đối chiếu hash file.</li>
+</ol>
+<h2 id="kien-truc-he-thong">Kiến trúc hệ thống</h2>
+<p>Hệ thống có ba lớp: ứng dụng cho người dùng, backend off-chain giữ dữ liệu nhạy cảm, và bốn smart contract trên Arc giữ tiền và bằng chứng.</p>
+<p><img src="kien-truc-likeness-arc.png" alt="Kiến trúc Likeness trên Arc"></p>
+<p>Nhãn hàng nạp USDC thẳng từ ví vào <code>LicenseEscrow</code>; mọi hành động khác đi qua backend, nơi kiểm tra điều khoản và danh mục cấm trước khi gửi giao dịch lên Arc.</p>
+<h2 id="luong-nghiep-vu-chinh">Luồng nghiệp vụ chính</h2>
+<p>Mọi khoản tiền đi qua escrow trên Arc, và không có gì được render hay trả tiền khi creator chưa bấm duyệt.</p>
+<ol>
+<li><strong>Creator đăng ký:</strong> đăng nhập (email hoặc ví), xác minh danh tính (KYC + selfie liveness), tải 1–3 ảnh tham chiếu (ít nhất 1 ảnh hợp lệ là bắt buộc). Ảnh lưu mã hóa off-chain; chỉ hash của bộ ảnh được ghi on-chain.</li>
+<li><strong>Creator đặt điều khoản:</strong> giá mỗi lần render (USDC), ngành hàng được phép, số lần render tối đa, thời hạn giấy phép tối đa, kênh phát (social, web, OOH). Điều khoản ghi vào contract <code>TermsRegistry</code>.</li>
+<li><strong>Nhãn hàng nạp tiền:</strong> nạp USDC vào <code>LicenseEscrow</code>, tạo ví agent và đặt hạn mức chi tiêu (qua Arc Portal hoặc trong contract).</li>
+<li><strong>Agent xin giấy phép:</strong> agent gửi đề xuất giấy phép (thời hạn, số render, mục đích). Hệ thống kiểm tra điều khoản và danh sách cấm (chính trị, người lớn, trẻ vị thành niên, mạo danh, lừa đảo).</li>
+<li><strong>Creator duyệt giấy phép:</strong> ký giao dịch chấp thuận; tiền cho số render tối đa bị khóa trong escrow.</li>
+<li><strong>Agent đề xuất từng quảng cáo:</strong> gửi prompt, kịch bản, hình nền sản phẩm. Hệ thống tạo bản xem trước có watermark độ phân giải thấp.</li>
+<li><strong>Creator duyệt từng quảng cáo:</strong> chấp thuận hoặc từ chối kèm lý do. Từ chối thì tiền của lần đó quay lại hạn mức của nhãn hàng.</li>
+<li><strong>Render bản cuối:</strong> worker render bản chất lượng cao, tính hash SHA-256, gắn C2PA content credentials, rồi gọi <code>settleRender()</code> để ghi hash và trả USDC cho creator (trừ phí nền tảng).</li>
+<li><strong>Thu hồi:</strong> creator gọi <code>revokeLicense()</code>; mọi quảng cáo đang chờ bị hủy, tiền khóa còn lại hoàn về nhãn hàng.</li>
+<li><strong>Kiểm chứng:</strong> bất kỳ ai tải file lên trang Verify; hệ thống tính hash và đối chiếu với event on-chain.</li>
+</ol>
+<h2 id="thiet-ke-smart-contract-tren-arc">Thiết kế smart contract trên Arc</h2>
+<p>Bốn contract Solidity là đủ cho MVP; tiền luôn là USDC (giao diện ERC-20), không tự phát hành token.</p>
+<div class="table-wrap"><table class="table doc-table">
+<thead>
+<tr>
+<th>Contract</th>
+<th>Vai trò</th>
+<th>Hàm chính</th>
+<th>Event</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>CreatorRegistry</code></td>
+<td>Danh tính creator: địa chỉ ví, hash bộ ảnh, trạng thái KYC (do backend có quyền attester ký)</td>
+<td><code>registerCreator</code>, <code>updateLikenessHash</code>, <code>setVerified</code>, <code>pauseCreator</code></td>
+<td><code>CreatorRegistered</code>, <code>CreatorVerified</code></td>
+</tr>
+<tr>
+<td><code>TermsRegistry</code></td>
+<td>Điều khoản của creator, có phiên bản</td>
+<td><code>setTerms</code>, <code>getTerms</code>, <code>isUseAllowed</code></td>
+<td><code>TermsUpdated</code></td>
+</tr>
+<tr>
+<td><code>LicenseEscrow</code></td>
+<td>Giữ USDC của nhãn hàng, tạo và duyệt giấy phép, khóa tiền, thu hồi</td>
+<td><code>deposit</code>, <code>withdraw</code>, <code>proposeLicense</code>, <code>approveLicense</code>, <code>rejectLicense</code>, <code>revokeLicense</code></td>
+<td><code>LicenseProposed</code>, <code>LicenseApproved</code>, <code>LicenseRevoked</code></td>
+</tr>
+<tr>
+<td><code>AdLedger</code></td>
+<td>Đề xuất và duyệt từng quảng cáo, ghi hash và trả tiền</td>
+<td><code>proposeAd</code>, <code>approveAd</code>, <code>rejectAd</code>, <code>settleRender</code></td>
+<td><code>AdProposed</code>, <code>AdApproved</code>, <code>RenderSettled</code> (kèm <code>fileHash</code>, <code>amount</code>)</td>
+</tr>
+</tbody></table></div>
+<p><strong>Struct chính</strong></p>
+<ul>
+<li><code>Terms { pricePerRender, maxRenders, maxDurationDays, allowedCategories (bitmask), allowedChannels (bitmask), version }</code></li>
+<li><code>License { creator, brand, agent, termsVersion, rendersAllowed, rendersUsed, lockedAmount, expiresAt, status }</code></li>
+<li><code>Ad { licenseId, promptHash, previewHash, fileHash, status }</code></li>
+</ul>
+<p><strong>Quy tắc cần mã hóa trong contract</strong></p>
+<ul>
+<li><code>approveLicense</code>, <code>approveAd</code> chỉ creator gọi được (hoặc chữ ký EIP-712 của creator, để backend trả gas hộ).</li>
+<li><code>settleRender</code> chỉ vai trò <code>RENDERER</code> gọi được, và chỉ khi Ad đã <code>Approved</code>, giấy phép còn hạn, <code>rendersUsed &lt; rendersAllowed</code>.</li>
+<li><code>revokeLicense</code> hủy toàn bộ Ad đang chờ và hoàn <code>lockedAmount - đã chi</code> về nhãn hàng trong một giao dịch. Giới hạn số Ad chờ mỗi giấy phép (ví dụ 50) để tránh hết gas.</li>
+<li>Phí nền tảng (ví dụ 10%) tách ra trong <code>settleRender</code> và chuyển vào ví treasury.</li>
+<li>Dùng <code>AccessControl</code>, <code>ReentrancyGuard</code>, <code>SafeERC20</code> của OpenZeppelin; cho phép <code>pause</code> khẩn cấp.</li>
+</ul>
+<p><strong>Lưu ý kỹ thuật riêng của Arc</strong> (kiểm tra lại trong tài liệu chính thức của Arc trước khi code)</p>
+<ul>
+<li>USDC vừa là gas gốc vừa có giao diện ERC-20: cần xác nhận số chữ số thập phân ở mỗi giao diện và địa chỉ contract USDC trên testnet/mainnet.</li>
+<li>Chain ID, RPC, block explorer của testnet và mainnet.</li>
+<li>Cách tích hợp Agent Wallets và nanopayments qua Gateway: có thể thay một phần logic hạn mức trong <code>LicenseEscrow</code>.</li>
+<li>Công cụ: Foundry để test và fuzz; Arc Studio có thể dùng để sinh khung code ban đầu.</li>
+</ul>
+<h2 id="backend-ai-render-va-luu-tru">Backend, AI render và lưu trữ</h2>
+<p>Backend giữ mọi dữ liệu nhạy cảm (ảnh khuôn mặt, prompt, file gốc) off-chain; blockchain chỉ nhận hash, trạng thái và tiền.</p>
+<div class="table-wrap"><table class="table doc-table">
+<thead>
+<tr>
+<th>Thành phần</th>
+<th>Công nghệ đề xuất</th>
+<th>Việc chính</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>API</td>
+<td>Node.js (NestJS) hoặc Next.js API routes, TypeScript</td>
+<td>Tài khoản, điều khoản, đề xuất, webhook duyệt</td>
+</tr>
+<tr>
+<td>Cơ sở dữ liệu</td>
+<td>PostgreSQL (Supabase hoặc Neon)</td>
+<td>Hồ sơ, bản sao trạng thái on-chain để truy vấn nhanh</td>
+</tr>
+<tr>
+<td>Indexer</td>
+<td>Ponder hoặc tự viết bằng viem</td>
+<td>Đọc event trên Arc, đồng bộ vào Postgres</td>
+</tr>
+<tr>
+<td>Hàng đợi</td>
+<td>Redis + BullMQ</td>
+<td>Xếp job render, retry</td>
+</tr>
+<tr>
+<td>Render worker</td>
+<td>GPU (Replicate, Modal, RunPod) với mô hình ảnh/video hỗ trợ giữ khuôn mặt</td>
+<td>Tạo bản xem trước và bản cuối</td>
+</tr>
+<tr>
+<td>Kiểm duyệt nội dung</td>
+<td>Bộ lọc prompt + mô hình phân loại ảnh, kiểm tra tuổi</td>
+<td>Chặn danh mục cấm trước và sau khi render</td>
+</tr>
+<tr>
+<td>Lưu trữ</td>
+<td>S3/R2 có mã hóa phía server, URL ký có hạn</td>
+<td>Ảnh tham chiếu, bản xem trước, file cuối</td>
+</tr>
+<tr>
+<td>Ký giao dịch hệ thống</td>
+<td>KMS (AWS KMS hoặc Turnkey)</td>
+<td>Ví <code>RENDERER</code> và attester, không để private key trong code</td>
+</tr>
+<tr>
+<td>Xác minh danh tính</td>
+<td>Dịch vụ KYC có liveness (Persona, Sumsub, Veriff)</td>
+<td>Đảm bảo người đăng ký đúng là chủ khuôn mặt</td>
+</tr>
+</tbody></table></div>
+<p><strong>API cho agent của nhãn hàng</strong></p>
+<ul>
+<li>REST + MCP server: agent gọi <code>search_creators</code>, <code>get_terms</code>, <code>propose_license</code>, <code>propose_ad</code>, <code>get_status</code>.</li>
+<li>Xác thực bằng API key gắn với ví agent; mỗi lời gọi có chữ ký để truy vết.</li>
+<li>Webhook báo khi creator duyệt hoặc từ chối.</li>
+</ul>
+<p><strong>Nguyên tắc render</strong></p>
+<ul>
+<li>Không render bản cuối khi Ad chưa <code>Approved</code> on-chain: worker đọc trạng thái từ contract, không tin vào DB.</li>
+<li>Mọi file cuối được gắn watermark ẩn và C2PA để truy nguồn khi bị lan truyền.</li>
+<li>Xóa ảnh tham chiếu khi creator rời nền tảng; giữ lại hash để kiểm chứng biên lai cũ.</li>
+</ul>
+<h2 id="frontend-va-trai-nghiem-nguoi-dung">Frontend và trải nghiệm người dùng</h2>
+<p>Frontend dùng Next.js (App Router) + TypeScript + Tailwind, kết nối Arc qua viem/wagmi; creator không cần biết gì về crypto.</p>
+<ul>
+<li><strong>Đăng nhập:</strong> email hoặc Google qua ví nhúng (Circle Wallets, Privy hoặc Dynamic); người dùng có ví sẵn thì kết nối MetaMask/Rabby.</li>
+<li><strong>Trả gas hộ:</strong> creator ký thông điệp EIP-712, backend gửi giao dịch và trả phí USDC, để creator không phải nạp tiền mới duyệt được.</li>
+<li><strong>Màn hình cho creator:</strong> hồ sơ và ảnh tham chiếu; trình đặt điều khoản; hộp thư duyệt (giấy phép, quảng cáo kèm bản xem trước); thu nhập và rút tiền; nút thu hồi.</li>
+<li><strong>Màn hình cho nhãn hàng:</strong> nạp/rút USDC; tìm creator theo ngành hàng và giá; quản lý agent và hạn mức; danh sách quảng cáo và file tải về.</li>
+<li><strong>Trang Verify công khai:</strong> tải file hoặc dán hash → hiện creator, giấy phép, thời điểm render và liên kết giao dịch trên explorer của Arc.</li>
+<li><strong>Thông báo:</strong> email và push khi có đề xuất mới; mỗi đề xuất có hạn duyệt (ví dụ 72 giờ) rồi tự hết hạn.</li>
+</ul>
+<h2 id="bao-mat-quyen-rieng-tu-phap-ly">Bảo mật, quyền riêng tư, pháp lý</h2>
+<p>Ảnh khuôn mặt là dữ liệu sinh trắc học, nên rủi ro lớn nhất của dự án là pháp lý và lạm dụng, không phải kỹ thuật.</p>
+<p><strong>Bảo mật kỹ thuật</strong></p>
+<ul>
+<li>Audit smart contract bởi bên thứ ba trước mainnet; test coverage trên 95%, fuzz test cho escrow.</li>
+<li>Khóa hệ thống nằm trong KMS; vai trò admin dùng multisig (Safe) nếu Arc hỗ trợ.</li>
+<li>Giới hạn tốc độ và kiểm tra chữ ký cho API của agent; ghi log mọi đề xuất.</li>
+<li>Bug bounty sau khi ra mainnet.</li>
+</ul>
+<p><strong>Quyền riêng tư</strong></p>
+<ul>
+<li>Không bao giờ đưa ảnh, embedding khuôn mặt hay thông tin cá nhân lên chain; chỉ hash và địa chỉ ví.</li>
+<li>Creator có quyền xóa dữ liệu; chính sách lưu trữ rõ ràng.</li>
+<li>Tuân thủ GDPR, luật sinh trắc học như BIPA (Illinois), và Nghị định 13/2023 cùng Luật Bảo vệ dữ liệu cá nhân nếu phục vụ người dùng Việt Nam.</li>
+</ul>
+<p><strong>Pháp lý và chống lạm dụng</strong></p>
+<ul>
+<li>Hợp đồng cấp phép chuẩn (do luật sư soạn) gắn với mỗi giấy phép on-chain qua hash.</li>
+<li>KYC bắt buộc cho creator, KYB cho nhãn hàng; chặn người dưới 18 tuổi.</li>
+<li>Chống đăng ký mạo danh: so khớp khuôn mặt giữa selfie liveness và ảnh tham chiếu; không cho đăng ký người nổi tiếng nếu không phải chính họ.</li>
+<li>Quy trình gỡ nội dung và khiếu nại cho người bị dùng khuôn mặt trái phép.</li>
+<li>Thanh toán bằng USDC có thể cần giấy phép hoặc đối tác chuyển tiền tùy quốc gia: cần tư vấn luật sư trước khi ra mắt.</li>
+</ul>
+<h2 id="lo-trinh-theo-giai-doan">Lộ trình theo giai đoạn</h2>
+<p>Từ con số 0 đến mainnet công khai mất khoảng 22 tuần; bản demo trên testnet có thể xong ở tuần 10.</p>
+<div class="table-wrap"><table class="table doc-table">
+<thead>
+<tr>
+<th>Giai đoạn</th>
+<th>Tuần</th>
+<th>Kết quả cần có</th>
+<th>Điều kiện để sang giai đoạn sau</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0. Khám phá</td>
+<td>1–2</td>
+<td>Phỏng vấn 10 creator và 5 nhãn hàng; chọn mô hình render; tư vấn pháp lý sơ bộ</td>
+<td>Có mức giá và danh mục được phép mà hai bên đều chấp nhận</td>
+</tr>
+<tr>
+<td>1. Thiết kế</td>
+<td>3–4</td>
+<td>Đặc tả contract, sơ đồ dữ liệu, wireframe, danh sách API cho agent</td>
+<td>Đặc tả được duyệt; môi trường Foundry + testnet Arc chạy được</td>
+</tr>
+<tr>
+<td>2. Smart contract</td>
+<td>5–8</td>
+<td>4 contract, unit test + fuzz test, deploy testnet</td>
+<td>Toàn bộ luồng chạy được bằng script trên testnet</td>
+</tr>
+<tr>
+<td>3. Backend + render</td>
+<td>6–10</td>
+<td>API, indexer, hàng đợi, worker render, kiểm duyệt nội dung, KYC</td>
+<td>Render một quảng cáo end-to-end với hash ghi on-chain</td>
+</tr>
+<tr>
+<td>4. Frontend</td>
+<td>8–12</td>
+<td>Ứng dụng creator, ứng dụng nhãn hàng, trang Verify, ví nhúng, trả gas hộ</td>
+<td>Người không biết crypto tự hoàn thành luồng trong 10 phút</td>
+</tr>
+<tr>
+<td>5. Agent SDK</td>
+<td>10–12</td>
+<td>REST + MCP server, SDK TypeScript, agent mẫu</td>
+<td>Agent mẫu tự đề xuất và nhận quảng cáo đã duyệt</td>
+</tr>
+<tr>
+<td>6. Pilot đóng</td>
+<td>13–16</td>
+<td>20–50 creator, 3–5 nhãn hàng trên testnet hoặc mainnet giới hạn</td>
+<td>Không lỗi nghiêm trọng; creator duyệt trung bình dưới 24 giờ</td>
+</tr>
+<tr>
+<td>7. Audit + pháp lý</td>
+<td>15–19</td>
+<td>Audit contract, sửa lỗi, điều khoản sử dụng, hợp đồng cấp phép</td>
+<td>Báo cáo audit không còn lỗi mức High/Critical</td>
+</tr>
+<tr>
+<td>8. Mainnet</td>
+<td>20–22</td>
+<td>Deploy mainnet Arc, bug bounty, giám sát</td>
+<td>Ra mắt công khai</td>
+</tr>
+</tbody></table></div>
+<h2 id="doi-ngu-chi-phi-rui-ro-va-buoc-tiep-theo">Đội ngũ, chi phí, rủi ro và bước tiếp theo</h2>
+<p>Một đội 4–5 người là đủ cho MVP; khoản chi khó đoán nhất là GPU render và audit.</p>
+<p><strong>Đội ngũ tối thiểu</strong></p>
+<ul>
+<li>1 kỹ sư smart contract (Solidity, Foundry)</li>
+<li>1–2 kỹ sư full-stack (Next.js, Node, Postgres)</li>
+<li>1 kỹ sư AI/ML (pipeline render giữ khuôn mặt, kiểm duyệt nội dung)</li>
+<li>1 product/designer kiêm vận hành pilot</li>
+<li>Luật sư thuê ngoài theo giờ</li>
+</ul>
+<p><strong>Các khoản chi cần ước tính</strong> (chưa có số liệu, cần báo giá)</p>
+<ul>
+<li>GPU render theo số quảng cáo mỗi tháng</li>
+<li>Audit smart contract (phụ thuộc số dòng code và đơn vị audit)</li>
+<li>KYC theo lượt xác minh</li>
+<li>Hạ tầng (hosting, DB, lưu trữ) và gas USDC cho giao dịch trả hộ</li>
+<li>Tư vấn pháp lý</li>
+</ul>
+<p><strong>Rủi ro chính</strong></p>
+<div class="table-wrap"><table class="table doc-table">
+<thead>
+<tr>
+<th>Rủi ro</th>
+<th>Ảnh hưởng</th>
+<th>Cách giảm</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Người đăng ký khuôn mặt của người khác</td>
+<td>Kiện tụng, mất uy tín</td>
+<td>KYC + liveness + so khớp khuôn mặt, quy trình khiếu nại</td>
+</tr>
+<tr>
+<td>AI sinh nội dung cấm dù đã duyệt prompt</td>
+<td>Vi phạm pháp luật, hại creator</td>
+<td>Kiểm duyệt sau render, creator xem bản xem trước trước khi trả tiền</td>
+</tr>
+<tr>
+<td>Lỗi contract làm kẹt hoặc mất USDC</td>
+<td>Mất tiền người dùng</td>
+<td>Audit, giới hạn số dư escrow giai đoạn đầu, <code>pause</code> khẩn cấp</td>
+</tr>
+<tr>
+<td>Creator duyệt chậm, nhãn hàng bỏ đi</td>
+<td>Không có doanh thu</td>
+<td>Thông báo di động, duyệt một chạm, tùy chọn tự duyệt có giới hạn trong tương lai</td>
+</tr>
+<tr>
+<td>Arc thay đổi hoặc validator có quyền kiểm duyệt</td>
+<td>Phụ thuộc nền tảng</td>
+<td>Contract EVM chuẩn, có thể triển khai lại trên chuỗi EVM khác</td>
+</tr>
+</tbody></table></div>
+<p><strong>Bước tiếp theo (2 tuần tới)</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Đọc tài liệu nhà phát triển Arc: chain ID, địa chỉ USDC, Agent Wallets, Gateway</li>
+<li><input disabled="" type="checkbox"> Lấy USDC testnet từ faucet, deploy một contract escrow đơn giản để thử</li>
+<li><input disabled="" type="checkbox"> Thử 2–3 mô hình render giữ khuôn mặt, đo chất lượng và giá mỗi lần render</li>
+<li><input disabled="" type="checkbox"> Phỏng vấn creator và nhãn hàng về mức giá và danh mục được phép</li>
+<li><input disabled="" type="checkbox"> Hẹn luật sư về dữ liệu sinh trắc học và thanh toán USDC</li>
+</ul>
+<h2 id="nguon">Nguồn</h2>
+<ul>
+<li><a href="https://www.theblock.co/news/ecosystems/2026-09-16-circle-launches-arc-mainnet-blackrock-and-visa-among-validators-mints-10-billion-arc-tokens-415250">Circle launches Arc mainnet (The Block, 16/9/2026)</a></li>
+<li><a href="https://thepaypers.com/crypto-web3-and-cbdc/news/circle-launches-arc-a-layer-1-blockchain-for-institutions">Circle launches Arc, a layer 1 blockchain for institutions (The Paypers)</a></li>
+<li><a href="https://cointelegraph.com/news/circle-arc-mainnet-launch-usdc-native-gas">Circle launches Arc mainnet with USDC as native gas (Cointelegraph)</a></li>
+<li><a href="https://thedefiant.io/news/blockchains/circle-launches-arc-mainnet-with-blackrock-dtcc-and-visa-producing-blocks">Circle launches Arc mainnet with BlackRock, DTCC and Visa producing blocks (The Defiant)</a></li>
+<li><a href="https://likenesss.onrender.com/">Likeness (bản gốc trên NEAR)</a></li>
+</ul>
+
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <script src="/api/bootstrap.js"></script>
+  <script src="../data.js"></script>
+  <script src="../i18n-app.js"></script>
+  <script src="../app.js"></script>
+</body>
+</html>

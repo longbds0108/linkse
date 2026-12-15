@@ -113,13 +113,35 @@
     L.confirm({ title: 'Đăng xuất {d}?', vars: { d: name }, items: ['Thiết bị đó phải đăng nhập lại bằng Google.', 'Không ảnh hưởng tới tiền hay giấy phép của bạn.'], confirmLabel: 'Đăng xuất thiết bị', onConfirm: function () { return L.api('DELETE', '/api/account/sessions/' + encodeURIComponent(s.id)); } })
       .then(function (ok) { if (!ok) return; sessions = sessions.filter(function (x) { return x !== s; }); paintSessions(); L.toast('Đã đăng xuất {d}', { vars: { d: name } }); });
   });
-  var wallet = isCreator ? LD.creatorWallet.address : LD.brandWallet.address;
+  var W = isCreator ? LD.creatorWallet : LD.brandWallet;
+  var wallet = W.address;
+  var card = $('[data-wallet-card]');
+  $('[data-wallet-bal]').textContent = W.usdc == null ? '—' : fmt.usdc(W.usdc);
+  var statusEl = $('[data-wallet-status]');
   if (wallet) {
     $('[data-wallet]').textContent = wallet;
     $('[data-copy-wallet]').setAttribute('data-copy', wallet);
+    $('[data-wallet-link]').href = LD.addressUrl(wallet);
+    $('[data-wallet-status] span:last-child').textContent = t('Đã kết nối');
+    // Mã QR tạo ngay trên trình duyệt (không gửi địa chỉ ví ra dịch vụ ngoài)
+    if (window.QRCode) {
+      window.QRCode.toString(wallet, { type: 'svg', margin: 1, color: { dark: '#111113', light: '#ffffff' } }, function (err, svg) {
+        if (err || !svg) return;
+        $('[data-wallet-qr-img]').innerHTML = svg;
+        $('[data-wallet-qr-img] svg').setAttribute('focusable', 'false');
+        $('[data-wallet-qr]').hidden = false;
+      });
+    }
   } else {
-    $('[data-wallet]').textContent = t('Chưa tạo ví');
+    card.classList.add('is-empty');
+    statusEl.classList.add('is-off');
+    $('[data-wallet-status] span:last-child').textContent = t('Chưa kết nối');
+    $('[data-wallet]').textContent = t('Chưa có địa chỉ ví');
     $('[data-copy-wallet]').hidden = true;
+    $('[data-wallet-link]').hidden = true;
+    var cta = $('[data-wallet-cta]');
+    cta.href = L.url(isCreator ? 'creator/earnings.html' : 'brand/onboarding.html');
+    cta.hidden = false;
   }
 
   /* ---------- thông báo ---------- */

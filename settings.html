@@ -38,7 +38,31 @@
         <ul class="list" style="margin-top:14px" id="sessions"></ul>
         <h2 class="panel-title" style="margin-top:32px">Ví của bạn</h2>
         <p class="hint" style="margin:6px 0 14px">Ví được tạo bằng tài khoản Google của bạn qua Circle. Tiền của bạn nằm trong ví này; bạn không cần quản lý mật khẩu ví.</p>
-        <div class="key-reveal"><code translate="no" data-wallet></code><button class="btn btn-soft btn--plain btn-sm" type="button" data-copy-wallet><span>Sao chép địa chỉ</span></button></div>
+        <div class="sw-card" data-wallet-card>
+          <div class="sw-body">
+            <div class="sw-head">
+              <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18a2 2 0 0 1 2 2v1"/><path d="M4 7.5v9A2.5 2.5 0 0 0 6.5 19H19a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16" cy="14" r="1.2" fill="currentColor"/></svg></span>
+              <div class="sw-id">
+                <p class="micro">Ví Circle · Arc Testnet</p>
+                <p class="sw-status" data-wallet-status><span class="sw-dot" aria-hidden="true"></span><span>Đã kết nối</span></p>
+              </div>
+              <div class="sw-bal">
+                <p class="micro">Số dư</p>
+                <p class="sw-bal-value num"><span data-wallet-bal>—</span> <small>USDC</small></p>
+              </div>
+            </div>
+            <code class="sw-addr" translate="no" data-wallet></code>
+            <div class="sw-actions">
+              <button class="btn btn-soft btn--plain btn-sm" type="button" data-copy-wallet><span>Sao chép địa chỉ</span></button>
+              <a class="btn btn-ghost btn-sm" href="#" target="_blank" rel="noopener" data-wallet-link><span>Xem trên Arc</span></a>
+              <a class="btn btn-primary btn-sm" href="#" data-wallet-cta hidden><span>Kết nối ví Circle</span></a>
+            </div>
+          </div>
+          <figure class="sw-qr" data-wallet-qr hidden>
+            <div class="sw-qr-img" data-wallet-qr-img role="img" aria-label="Mã QR địa chỉ ví"></div>
+            <figcaption class="micro">Quét để gửi USDC</figcaption>
+          </figure>
+        </div>
         <details class="more" style="margin-top:16px"><summary>Chi tiết kỹ thuật</summary><div><p class="hint">Ví Circle (user-controlled, smart contract account) trên Arc Testnet, tương thích EVM. Khóa do bạn nắm qua đăng nhập Google; Likeness không giữ khóa ví của bạn.</p></div></details>
       </section>
 
@@ -78,6 +102,7 @@
   <script src="data.js"></script>
   <script src="i18n-app.js"></script>
   <script src="app.js"></script>
+  <script src="js/vendor/qrcode.js"></script>
   <script src="js/settings.js"></script>
 </body>
 </html>

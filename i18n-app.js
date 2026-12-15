@@ -1325,4 +1325,7 @@ window.LIKENESS_EN = {
   "Đề xuất": "Proposal",
   "Để sau": "Later",
   "Ảnh bị xóa ngay khỏi máy chủ.": "Photos are deleted from the server immediately.",
+  "Bạn chưa có ví. Kết nối ví Circle để nhận và nạp tiền.": "You don't have a wallet yet. Connect a Circle wallet to receive and deposit money.",
+  "Mã QR địa chỉ ví": "QR code for wallet address",
+  "Quét để gửi USDC": "Scan to send USDC",
 };
